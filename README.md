@@ -21,14 +21,14 @@
 
 ## 🎉 What's New in v1.1.0
 
-- **120 Hz High Refresh Rate** — Automatically selects the highest supported display refresh rate at native resolution (e.g. 120 Hz / 144 Hz), re-applying cleanly when folding or unfolding between cover and inner screens.
-- **Foldable & Tablet Adaptive UI** — Dual-pane Package Inspector (`>= 720dp`), side-by-side Home layout, 2-column Scanner & History grids, and `configChanges` handling so unfolding never loses your active package or install progress.
-- **Frosted Glass Floating Dock** — Translucent multi-layer acrylic pill dock with specular rim borders, spring-animated sliding active pill, and matching quick-pick button.
-- **VirusTotal Integration (BYO API Key)** — Add your own VirusTotal v3 API key in Settings to check a package's **SHA-256 hash** before installing (manual or auto-check). Your APKs are *never* uploaded.
-- **Storage & Folder Scanner** — New **Scan** tab discovers `.apk`, `.apks`, `.xapk`, and `.apkm` files across device storage or any chosen folder (via `OpenDocumentTree` with zero extra permissions), with format filters and sorting.
-- **Dramatically Smaller & Faster** — Removed `material-icons-extended` in favor of a lightweight geometric `ParcelIcons` set and enabled R8 minification + resource shrinking on release builds.
-- **Streamlined Home Screen** — Single **Pick File** button handling all supported formats (and only the button itself is clickable).
-- **Fluid Expressive Animations** — Spring press feedback, staggered card entrances, smooth spring-interpolated wavy progress rings, and a breathing scalloped hero emblem.
+- **120 Hz Refresh Rate support** — Automatically selects the highest supported display refresh rate at native resolution.
+- **Foldable & Tablet Adaptive UI** — Dual-pane Package Inspector (`>= 720dp`), side-by-side Home layout, 2-column Scanner & History grids, and `configChanges`.
+- **Frosted Glass Floating Dock** — Translucent multi-layer acrylic pill dock.
+- **VirusTotal Integration (BYO API Key)** — Now you can add your own VirusTotal API key.to check a package's **SHA-256 hash** before installing (manual or auto-check). Your APKs are *never* uploaded.
+- **Storage & Folder Scanner** — New **Scan** tab discovers `.apk`, `.apks`, `.xapk`, and `.apkm` files across device storage or any chosen folder with format filters and sorting.
+- **Dramatically Smaller & Faster** — Removed `material-icons-extended` Optimised codes further and resource shrinking.
+- **Streamlined Home Screen** — Single **Pick File** button handling all supported formats.
+- **Fluid Animations for better Quality of life** — Spring press feedback, staggered card entrances, wavy progress rings, and more.
 
 ---
 
@@ -72,9 +72,9 @@ Android's built-in package installer only opens single `.apk` files — it **can
 - **Automatic Cache Cleanup** — Optionally deletes staged APKs after installation completes.
 
 ### UI & Performance
-- **120 Hz Ready** — Requests highest refresh rate matching active native resolution.
-- **Foldable & Tablet Adaptive** — Responsive single-column, dual-pane inspector, and 2-column grids across phone, unfolded foldable, and tablet screens.
-- **Material 3 Expressive** — `MaterialExpressiveTheme` with `MotionScheme.expressive()`, dynamic color (Android 12+), frosted glass floating dock, `SplitButtonLayout`, `ToggleButton` connected button groups, `ContainedLoadingIndicator`, and toggleable wavy progress indicators.
+- **High refresh rate** — Requests highest refresh rate matching active native resolution.
+- **Galaxy Foldable & Tablet support** — Responsive single-column, dual-pane inspector, and 2-column grids across phone, unfolded foldable, and tablet screens.
+- **Material 3 Expressive** — `MaterialExpressiveTheme` with `MotionScheme.expressive()`, dynamic color (Android 12+), frosted glass, `SplitButtonLayout`, `ToggleButton` connected button groups, `ContainedLoadingIndicator`, and toggleable wavy progress indicators.
 
 ---
 
