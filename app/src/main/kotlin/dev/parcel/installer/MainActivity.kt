@@ -1,6 +1,9 @@
 package dev.parcel.installer
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -12,29 +15,19 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.InstallMobile
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -46,15 +39,20 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.parcel.installer.data.AppTab
 import dev.parcel.installer.data.InstallState
+import dev.parcel.installer.ui.components.FrostedGlassDock
 import dev.parcel.installer.ui.screens.AwaitingConfirmationScreen
 import dev.parcel.installer.ui.screens.HistoryScreen
 import dev.parcel.installer.ui.screens.InstallFailedScreen
@@ -63,12 +61,15 @@ import dev.parcel.installer.ui.screens.InstallSuccessScreen
 import dev.parcel.installer.ui.screens.InstallingScreen
 import dev.parcel.installer.ui.screens.PackageReviewScreen
 import dev.parcel.installer.ui.screens.ParsingScreen
+import dev.parcel.installer.ui.screens.ScannerScreen
 import dev.parcel.installer.ui.screens.SettingsScreen
 import dev.parcel.installer.ui.theme.ParcelTheme
+import dev.parcel.installer.util.DisplayRefreshRate
 
 class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
+    private var maxRefreshRateHz by mutableFloatStateOf(60f)
 
     private val pickPackageLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -81,20 +82,53 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val pickFolderLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { treeUri: Uri? ->
+        if (treeUri != null) {
+            runCatching {
+                contentResolver.takePersistableUriPermission(treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            viewModel.scanFolderTree(treeUri)
+        }
+    }
+
     private val unknownSourcesLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
         viewModel.refreshInstallPermission()
     }
 
+    private val storageAccessLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        viewModel.refreshStorageAccess()
+    }
+
+    private val legacyStoragePermLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            viewModel.scanDeviceStorage()
+        } else {
+            viewModel.notify("Storage permission denied — use Pick Folder to scan instead")
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
+        updateRefreshRate()
         handleExternalIntent(intent)
 
         setContent {
             val settings by viewModel.settings.collectAsStateWithLifecycle()
+
+            LaunchedEffect(settings.preferHighRefreshRate) {
+                DisplayRefreshRate.applyHighestRefreshRate(this@MainActivity, settings.preferHighRefreshRate)
+            }
+
             ParcelTheme(
                 themeMode = settings.themeMode,
                 dynamicColor = settings.dynamicColor
@@ -105,9 +139,12 @@ class MainActivity : ComponentActivity() {
                 ) {
                     ParcelApp(
                         viewModel = viewModel,
-                        onPickApk = { openDocumentPicker(bundleOnly = false) },
-                        onPickBundle = { openDocumentPicker(bundleOnly = true) },
-                        onGrantPermission = { openUnknownSourcesSettings() }
+                        maxRefreshRateHz = maxRefreshRateHz,
+                        onPickFile = { openDocumentPicker() },
+                        onScanDevice = { triggerDeviceScan() },
+                        onScanFolder = { pickFolderLauncher.launch(null) },
+                        onGrantInstallPermission = { openUnknownSourcesSettings() },
+                        onGrantStorageAccess = { openAllFilesAccessSettings() }
                     )
                 }
             }
@@ -116,12 +153,25 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        updateRefreshRate()
         viewModel.refreshInstallPermission()
+        viewModel.refreshStorageAccess()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // Re-apply highest refresh rate smoothly when folding/unfolding switches displays.
+        updateRefreshRate()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleExternalIntent(intent)
+    }
+
+    private fun updateRefreshRate() {
+        maxRefreshRateHz = DisplayRefreshRate.getMaxRefreshRate(this)
+        DisplayRefreshRate.applyHighestRefreshRate(this, viewModel.settings.value.preferHighRefreshRate)
     }
 
     private fun handleExternalIntent(intent: Intent?) {
@@ -143,9 +193,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun openDocumentPicker(bundleOnly: Boolean) {
-        val mimes = if (bundleOnly) {
+    private fun openDocumentPicker() {
+        pickPackageLauncher.launch(
             arrayOf(
+                "application/vnd.android.package-archive",
                 "application/zip",
                 "application/x-zip-compressed",
                 "application/octet-stream",
@@ -154,15 +205,21 @@ class MainActivity : ComponentActivity() {
                 "application/vnd.apkm",
                 "*/*"
             )
-        } else {
-            arrayOf(
-                "application/vnd.android.package-archive",
-                "application/zip",
-                "application/octet-stream",
-                "*/*"
-            )
+        )
+    }
+
+    private fun triggerDeviceScan() {
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q) {
+            val granted = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.READ_EXTERNAL_STORAGE
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                legacyStoragePermLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
+                return
+            }
         }
-        pickPackageLauncher.launch(mimes)
+        viewModel.scanDeviceStorage()
     }
 
     private fun openUnknownSourcesSettings() {
@@ -172,23 +229,44 @@ class MainActivity : ComponentActivity() {
         )
         unknownSourcesLauncher.launch(intent)
     }
+
+    private fun openAllFilesAccessSettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                Uri.parse("package:$packageName")
+            )
+            storageAccessLauncher.launch(intent)
+        } else {
+            legacyStoragePermLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+    }
 }
 
 @Composable
 private fun ParcelApp(
     viewModel: MainViewModel,
-    onPickApk: () -> Unit,
-    onPickBundle: () -> Unit,
-    onGrantPermission: () -> Unit
+    maxRefreshRateHz: Float,
+    onPickFile: () -> Unit,
+    onScanDevice: () -> Unit,
+    onScanFolder: () -> Unit,
+    onGrantInstallPermission: () -> Unit,
+    onGrantStorageAccess: () -> Unit
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val selectedTab by viewModel.selectedTab.collectAsStateWithLifecycle()
     val installState by viewModel.installState.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val canInstall by viewModel.canInstallPackages.collectAsStateWithLifecycle()
+    val hasFullStorage by viewModel.hasFullStorageAccess.collectAsStateWithLifecycle()
     val cacheSize by viewModel.cacheSizeBytes.collectAsStateWithLifecycle()
     val deviceSpec by viewModel.deviceSpec.collectAsStateWithLifecycle()
+    val vtState by viewModel.virusTotalState.collectAsStateWithLifecycle()
+    val scannedFiles by viewModel.scannedFiles.collectAsStateWithLifecycle()
+    val isScanning by viewModel.isScanningStorage.collectAsStateWithLifecycle()
+    val scanFoundCount by viewModel.scanFoundCount.collectAsStateWithLifecycle()
+    val hasScannedOnce by viewModel.hasScannedOnce.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -220,31 +298,26 @@ private fun ParcelApp(
             snackbarHost = {
                 SnackbarHost(
                     hostState = snackbarHostState,
-                    modifier = Modifier.padding(bottom = if (isFullFocusFlow) 92.dp else 96.dp)
+                    modifier = Modifier.padding(bottom = if (isFullFocusFlow) 96.dp else 100.dp)
                 )
             },
             topBar = {
                 if (!isFullFocusFlow) {
                     val titleText = when (selectedTab) {
                         AppTab.INSTALL -> "Parcel"
+                        AppTab.SCAN -> "Scanner"
                         AppTab.HISTORY -> "History"
                         AppTab.SETTINGS -> "Settings"
                     }
                     val subtitleText = when (selectedTab) {
                         AppTab.INSTALL -> "APK & split bundle installer"
+                        AppTab.SCAN -> "Find supported app files on device"
                         AppTab.HISTORY -> "${history.size} recorded ${if (history.size == 1) "install" else "installs"}"
-                        AppTab.SETTINGS -> "Theme, splits & storage"
+                        AppTab.SETTINGS -> "Display, VirusTotal & storage"
                     }
                     LargeFlexibleTopAppBar(
-                        title = {
-                            Text(
-                                text = titleText,
-                                fontWeight = FontWeight.Bold
-                            )
-                        },
-                        subtitle = {
-                            Text(text = subtitleText)
-                        },
+                        title = { Text(text = titleText, fontWeight = FontWeight.Bold) },
+                        subtitle = { Text(text = subtitleText) },
                         scrollBehavior = scrollBehavior,
                         colors = TopAppBarDefaults.topAppBarColors(
                             containerColor = MaterialTheme.colorScheme.background,
@@ -256,10 +329,25 @@ private fun ParcelApp(
         ) { innerPadding ->
             AnimatedContent(
                 targetState = Triple(selectedTab, installState, settings.expressiveWavyProgress),
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                transitionSpec = {
+                    (fadeIn(tween(240)) + scaleIn(initialScale = 0.96f, animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f))) togetherWith
+                        (fadeOut(tween(160)) + scaleOut(targetScale = 0.98f, animationSpec = tween(160)))
+                },
                 label = "main_content"
             ) { (tab, state, wavy) ->
                 when (tab) {
+                    AppTab.SCAN -> ScannerScreen(
+                        files = scannedFiles,
+                        isScanning = isScanning,
+                        foundCount = scanFoundCount,
+                        hasScannedOnce = hasScannedOnce,
+                        hasFullStorageAccess = hasFullStorage,
+                        onScanDevice = onScanDevice,
+                        onScanFolder = onScanFolder,
+                        onGrantStorageAccess = onGrantStorageAccess,
+                        onOpenFile = viewModel::openScannedFile,
+                        contentPadding = innerPadding
+                    )
                     AppTab.HISTORY -> HistoryScreen(
                         history = history,
                         onClearHistory = viewModel::clearHistory,
@@ -269,9 +357,11 @@ private fun ParcelApp(
                         settings = settings,
                         canInstallPackages = canInstall,
                         cacheSizeBytes = cacheSize,
+                        maxRefreshRateHz = maxRefreshRateHz,
                         onUpdateSettings = viewModel::updateSettings,
-                        onGrantPermission = onGrantPermission,
+                        onGrantPermission = onGrantInstallPermission,
                         onClearCache = viewModel::clearStagedCache,
+                        onNotify = viewModel::notify,
                         contentPadding = innerPadding
                     )
                     AppTab.INSTALL -> {
@@ -280,9 +370,9 @@ private fun ParcelApp(
                                 canInstallPackages = canInstall,
                                 deviceSpec = deviceSpec,
                                 recentHistory = history,
-                                onPickApk = onPickApk,
-                                onPickBundle = onPickBundle,
-                                onGrantPermission = onGrantPermission,
+                                maxRefreshRateHz = maxRefreshRateHz,
+                                onPickFile = onPickFile,
+                                onGrantPermission = onGrantInstallPermission,
                                 onViewAllHistory = { viewModel.selectTab(AppTab.HISTORY) },
                                 contentPadding = innerPadding
                             )
@@ -291,12 +381,16 @@ private fun ParcelApp(
                                 pkg = state.pkg,
                                 canInstallPackages = canInstall,
                                 warnSignatureMismatch = settings.warnSignatureMismatch,
+                                hasVirusTotalKey = settings.virusTotalApiKey.isNotBlank(),
+                                virusTotalState = vtState,
                                 onToggleSplit = viewModel::toggleSplit,
                                 onSelectRecommended = viewModel::selectRecommendedSplits,
                                 onSelectAll = viewModel::selectAllSplits,
                                 onSelectRequiredOnly = viewModel::selectRequiredOnly,
+                                onScanVirusTotal = { viewModel.scanWithVirusTotal(state.pkg) },
+                                onOpenSettings = { viewModel.selectTab(AppTab.SETTINGS) },
                                 onInstall = viewModel::startInstall,
-                                onGrantPermission = onGrantPermission,
+                                onGrantPermission = onGrantInstallPermission,
                                 onCancel = viewModel::dismissCurrentPackage,
                                 onNotify = viewModel::notify,
                                 contentPadding = innerPadding
@@ -322,7 +416,7 @@ private fun ParcelApp(
                             is InstallState.Failed -> InstallFailedScreen(
                                 state = state,
                                 onRetry = state.recoverablePackage?.let { { viewModel.startInstall() } },
-                                onPickAnother = onPickApk,
+                                onPickAnother = onPickFile,
                                 onDone = viewModel::dismissCurrentPackage
                             )
                         }
@@ -331,81 +425,27 @@ private fun ParcelApp(
             }
         }
 
-        // Expressive Floating Navigation Toolbar + adjacent 56dp FAB
+        // Translucent Frosted Glass Floating Dock
         AnimatedVisibility(
             visible = !isFullFocusFlow,
-            enter = slideInVertically { it } + fadeIn(),
-            exit = slideOutVertically { it } + fadeOut(),
+            enter = slideInVertically(
+                initialOffsetY = { it },
+                animationSpec = spring(dampingRatio = 0.78f, stiffness = 360f)
+            ) + fadeIn(tween(220)),
+            exit = slideOutVertically(
+                targetOffsetY = { it },
+                animationSpec = tween(180)
+            ) + fadeOut(tween(150)),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                HorizontalFloatingToolbar(
-                    expanded = true,
-                    colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors()
-                ) {
-                    ToolbarNavButton(
-                        selected = selectedTab == AppTab.INSTALL,
-                        icon = Icons.Rounded.InstallMobile,
-                        contentDescription = "Install",
-                        onClick = { viewModel.selectTab(AppTab.INSTALL) }
-                    )
-                    ToolbarNavButton(
-                        selected = selectedTab == AppTab.HISTORY,
-                        icon = Icons.Rounded.History,
-                        contentDescription = "History",
-                        onClick = { viewModel.selectTab(AppTab.HISTORY) }
-                    )
-                    ToolbarNavButton(
-                        selected = selectedTab == AppTab.SETTINGS,
-                        icon = Icons.Rounded.Settings,
-                        contentDescription = "Settings",
-                        onClick = { viewModel.selectTab(AppTab.SETTINGS) }
-                    )
-                }
-
-                FloatingActionButton(
-                    onClick = onPickApk,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(56.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = "Pick APK or bundle"
-                    )
-                }
-            }
+            FrostedGlassDock(
+                selectedTab = selectedTab,
+                onSelectTab = viewModel::selectTab,
+                onQuickPick = onPickFile
+            )
         }
-    }
-}
-
-@Composable
-private fun ToolbarNavButton(
-    selected: Boolean,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit
-) {
-    IconButton(
-        onClick = onClick,
-        colors = if (selected) {
-            IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                contentColor = MaterialTheme.colorScheme.primaryContainer
-            )
-        } else {
-            IconButtonDefaults.iconButtonColors(
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-        },
-        modifier = Modifier.size(48.dp)
-    ) {
-        Icon(imageVector = icon, contentDescription = contentDescription)
     }
 }

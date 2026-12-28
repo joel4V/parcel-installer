@@ -13,14 +13,21 @@ import dev.parcel.installer.data.AppSettings
 import dev.parcel.installer.data.AppTab
 import dev.parcel.installer.data.CompatibilityStatus
 import dev.parcel.installer.data.HistoryStore
+import dev.parcel.installer.data.InstallActionKind
 import dev.parcel.installer.data.InstallHistoryItem
 import dev.parcel.installer.data.InstallResultReceiver
 import dev.parcel.installer.data.InstallState
 import dev.parcel.installer.data.PackageParser
 import dev.parcel.installer.data.ParsedPackage
+import dev.parcel.installer.data.ScannedPackageFile
 import dev.parcel.installer.data.SettingsStore
 import dev.parcel.installer.data.SplitCategory
+import dev.parcel.installer.data.SplitClassifier
+import dev.parcel.installer.data.StorageScanner
+import dev.parcel.installer.data.VirusTotalClient
+import dev.parcel.installer.data.VirusTotalState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -65,11 +72,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _canInstallPackages = MutableStateFlow(installer.canRequestPackageInstalls())
     val canInstallPackages: StateFlow<Boolean> = _canInstallPackages.asStateFlow()
 
+    private val _hasFullStorageAccess = MutableStateFlow(StorageScanner.hasFullStorageAccess())
+    val hasFullStorageAccess: StateFlow<Boolean> = _hasFullStorageAccess.asStateFlow()
+
     private val _cacheSizeBytes = MutableStateFlow(0L)
     val cacheSizeBytes: StateFlow<Long> = _cacheSizeBytes.asStateFlow()
 
     private val _deviceSpec = MutableStateFlow(readDeviceSpec())
     val deviceSpec: StateFlow<DeviceSpecSnapshot> = _deviceSpec.asStateFlow()
+
+    private val _virusTotalState = MutableStateFlow<VirusTotalState>(VirusTotalState.Idle)
+    val virusTotalState: StateFlow<VirusTotalState> = _virusTotalState.asStateFlow()
+
+    private val _scannedFiles = MutableStateFlow<List<ScannedPackageFile>>(emptyList())
+    val scannedFiles: StateFlow<List<ScannedPackageFile>> = _scannedFiles.asStateFlow()
+
+    private val _isScanningStorage = MutableStateFlow(false)
+    val isScanningStorage: StateFlow<Boolean> = _isScanningStorage.asStateFlow()
+
+    private val _scanFoundCount = MutableStateFlow(0)
+    val scanFoundCount: StateFlow<Int> = _scanFoundCount.asStateFlow()
+
+    private val _hasScannedOnce = MutableStateFlow(false)
+    val hasScannedOnce: StateFlow<Boolean> = _hasScannedOnce.asStateFlow()
 
     private val _confirmationIntentEvents = MutableSharedFlow<Intent>(extraBufferCapacity = 4)
     val confirmationIntentEvents: SharedFlow<Intent> = _confirmationIntentEvents.asSharedFlow()
@@ -79,6 +104,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private var activeSessionId: Int? = null
     private var activePackage: ParsedPackage? = null
+    private var virusTotalJob: Job? = null
+    private var storageScanJob: Job? = null
 
     init {
         refreshCacheSize()
@@ -116,10 +143,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             _installState.value = InstallState.Success(
                                 pkg = pkg,
                                 message = when (pkg.actionKind) {
-                                    dev.parcel.installer.data.InstallActionKind.UPDATE -> "Updated to v${pkg.versionName}"
-                                    dev.parcel.installer.data.InstallActionKind.DOWNGRADE -> "Installed v${pkg.versionName}"
-                                    dev.parcel.installer.data.InstallActionKind.REINSTALL -> "Reinstalled v${pkg.versionName}"
-                                    dev.parcel.installer.data.InstallActionKind.NEW_INSTALL -> "Ready to launch"
+                                    InstallActionKind.UPDATE -> "Updated to v${pkg.versionName}"
+                                    InstallActionKind.DOWNGRADE -> "Installed v${pkg.versionName}"
+                                    InstallActionKind.REINSTALL -> "Reinstalled v${pkg.versionName}"
+                                    InstallActionKind.NEW_INSTALL -> "Ready to launch"
                                 }
                             )
                             if (_settings.value.autoCleanCache) {
@@ -166,8 +193,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _canInstallPackages.value = installer.canRequestPackageInstalls()
     }
 
+    fun refreshStorageAccess() {
+        _hasFullStorageAccess.value = StorageScanner.hasFullStorageAccess()
+    }
+
     fun handleIncomingUri(uri: Uri) {
         _selectedTab.value = AppTab.INSTALL
+        virusTotalJob?.cancel()
+        _virusTotalState.value = VirusTotalState.Idle
+
         val previous = activePackage
         viewModelScope.launch {
             if (previous != null && _installState.value !is InstallState.Installing) {
@@ -186,6 +220,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 activePackage = parsed
                 _installState.value = InstallState.Ready(parsed)
                 refreshCacheSize()
+
+                if (_settings.value.autoScanVirusTotal && _settings.value.virusTotalApiKey.isNotBlank()) {
+                    scanWithVirusTotal(parsed)
+                }
             } catch (t: Throwable) {
                 activePackage = null
                 _installState.value = InstallState.Failed(
@@ -196,6 +234,70 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 refreshCacheSize()
             }
         }
+    }
+
+    fun scanWithVirusTotal(targetPkg: ParsedPackage? = activePackage) {
+        val pkg = targetPkg ?: return
+        val apiKey = _settings.value.virusTotalApiKey.trim()
+        if (apiKey.isBlank()) {
+            _virusTotalState.value = VirusTotalState.Error(
+                message = "Add your VirusTotal API key in Settings to scan package hashes.",
+                recoverable = false
+            )
+            return
+        }
+        virusTotalJob?.cancel()
+        _virusTotalState.value = VirusTotalState.Scanning
+        virusTotalJob = viewModelScope.launch {
+            val result = VirusTotalClient.lookupHash(pkg.fileSha256, apiKey)
+            if (activePackage?.id == pkg.id) {
+                _virusTotalState.value = result
+            }
+        }
+    }
+
+    fun scanDeviceStorage() {
+        refreshStorageAccess()
+        storageScanJob?.cancel()
+        _isScanningStorage.value = true
+        _scanFoundCount.value = 0
+        storageScanJob = viewModelScope.launch {
+            try {
+                val found = StorageScanner.scanDeviceStorage(getApplication()) { count ->
+                    _scanFoundCount.value = count
+                }
+                _scannedFiles.value = found
+                _hasScannedOnce.value = true
+            } catch (t: Throwable) {
+                _snackbarEvents.tryEmit(t.message ?: "Storage scan failed")
+            } finally {
+                _isScanningStorage.value = false
+            }
+        }
+    }
+
+    fun scanFolderTree(treeUri: Uri) {
+        storageScanJob?.cancel()
+        _isScanningStorage.value = true
+        _scanFoundCount.value = 0
+        storageScanJob = viewModelScope.launch {
+            try {
+                val found = StorageScanner.scanFolderTree(getApplication(), treeUri) { count ->
+                    _scanFoundCount.value = count
+                }
+                _scannedFiles.value = found
+                _hasScannedOnce.value = true
+                _snackbarEvents.tryEmit("Found ${found.size} supported package${if (found.size == 1) "" else "s"}")
+            } catch (t: Throwable) {
+                _snackbarEvents.tryEmit(t.message ?: "Folder scan failed")
+            } finally {
+                _isScanningStorage.value = false
+            }
+        }
+    }
+
+    fun openScannedFile(file: ScannedPackageFile) {
+        handleIncomingUri(file.uri)
     }
 
     fun toggleSplit(splitId: String) {
@@ -301,6 +403,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun dismissCurrentPackage() {
+        virusTotalJob?.cancel()
+        _virusTotalState.value = VirusTotalState.Idle
         activeSessionId?.let { installer.abandonSession(it) }
         activeSessionId = null
         activePackage?.let { pkg ->
@@ -378,8 +482,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun refreshCacheSize() {
         viewModelScope.launch(Dispatchers.IO) {
             val stagedDir = File(getApplication<Application>().cacheDir, "staged")
-            val bytes = folderSize(stagedDir)
-            _cacheSizeBytes.value = bytes
+            _cacheSizeBytes.value = folderSize(stagedDir)
         }
     }
 
@@ -391,7 +494,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun readDeviceSpec(): DeviceSpecSnapshot {
         val app = getApplication<Application>()
         val dpi = app.resources.displayMetrics.densityDpi
-        val bucket = dev.parcel.installer.data.SplitClassifier.closestDensityBucket(dpi)
+        val bucket = SplitClassifier.closestDensityBucket(dpi)
         val freeBytes = runCatching {
             StatFs(app.filesDir.absolutePath).availableBytes
         }.getOrDefault(0L)

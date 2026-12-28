@@ -15,7 +15,10 @@ class SettingsStore(context: Context) {
             autoCleanCache = prefs.getBoolean(KEY_AUTO_CLEAN_CACHE, true),
             saveInstallHistory = prefs.getBoolean(KEY_SAVE_HISTORY, true),
             warnSignatureMismatch = prefs.getBoolean(KEY_WARN_SIG, true),
-            expressiveWavyProgress = prefs.getBoolean(KEY_WAVY_PROGRESS, true)
+            expressiveWavyProgress = prefs.getBoolean(KEY_WAVY_PROGRESS, true),
+            preferHighRefreshRate = prefs.getBoolean(KEY_HIGH_REFRESH, true),
+            virusTotalApiKey = prefs.getString(KEY_VT_API_KEY, "") ?: "",
+            autoScanVirusTotal = prefs.getBoolean(KEY_VT_AUTO_SCAN, false)
         )
     }
 
@@ -28,6 +31,9 @@ class SettingsStore(context: Context) {
             .putBoolean(KEY_SAVE_HISTORY, settings.saveInstallHistory)
             .putBoolean(KEY_WARN_SIG, settings.warnSignatureMismatch)
             .putBoolean(KEY_WAVY_PROGRESS, settings.expressiveWavyProgress)
+            .putBoolean(KEY_HIGH_REFRESH, settings.preferHighRefreshRate)
+            .putString(KEY_VT_API_KEY, settings.virusTotalApiKey.trim())
+            .putBoolean(KEY_VT_AUTO_SCAN, settings.autoScanVirusTotal)
             .apply()
     }
 
@@ -39,5 +45,8 @@ class SettingsStore(context: Context) {
         private const val KEY_SAVE_HISTORY = "save_history"
         private const val KEY_WARN_SIG = "warn_sig"
         private const val KEY_WAVY_PROGRESS = "wavy_progress"
+        private const val KEY_HIGH_REFRESH = "high_refresh_rate"
+        private const val KEY_VT_API_KEY = "virustotal_api_key"
+        private const val KEY_VT_AUTO_SCAN = "virustotal_auto_scan"
     }
 }

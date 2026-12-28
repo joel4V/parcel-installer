@@ -4,31 +4,44 @@
 
 # Parcel
 
-**A clean, modern `.apk`, `.apks`, `.xapk`, and `.apkm` installer crafted with Material 3 Expressive.**
+**A fluid, 120 Hz, foldable-ready `.apk`, `.apks`, `.xapk`, and `.apkm` installer crafted with Material 3 Expressive.**
 
-[![Release](https://img.shields.io/github/v/release/joelsubash2000/parcel-installer?style=flat-square&color=5D3FD3&label=release)](https://github.com/joelsubash2000/parcel-installer/releases/latest)
+[![Release](https://img.shields.io/github/v/release/joel4V/parcel-installer?style=flat-square&color=5D3FD3&label=release)](https://github.com/joel4V/parcel-installer/releases/latest)
+[![Version](https://img.shields.io/badge/Version-1.1.0-5D3FD3?style=flat-square)](https://github.com/joel4V/parcel-installer/releases/latest)
 [![Platform](https://img.shields.io/badge/Android-8.0%2B%20(API%2026--36)-1F6E61?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.1.20-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Material 3 Expressive](https://img.shields.io/badge/UI-Material%203%20Expressive-6750A4?style=flat-square&logo=materialdesign&logoColor=white)](https://m3.material.io)
+[![Refresh Rate](https://img.shields.io/badge/Display-120%20Hz%20Ready-9C4146?style=flat-square)](#what-s-new-in-v110)
+[![Foldables](https://img.shields.io/badge/Layout-Foldable%20%26%20Tablet-4627B0?style=flat-square)](#what-s-new-in-v110)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 
-[**Download Latest APK**](https://github.com/joelsubash2000/parcel-installer/releases/latest) · [**Features**](#-features) · [**Screenshots**](#-screenshots) · [**Build from Source**](#-building-from-source)
+[**Download Latest APK**](https://github.com/joel4V/parcel-installer/releases/latest) · [**What's New in v1.1.0**](#-whats-new-in-v110) · [**Features**](#-features) · [**Screenshots**](#-screenshots) · [**Build from Source**](#-building-from-source)
 
 </div>
 
 ---
 
+## 🎉 What's New in v1.1.0
+
+- **120 Hz High Refresh Rate** — Automatically selects the highest supported display refresh rate at native resolution (e.g. 120 Hz / 144 Hz), re-applying cleanly when folding or unfolding between cover and inner screens.
+- **Foldable & Tablet Adaptive UI** — Dual-pane Package Inspector (`>= 720dp`), side-by-side Home layout, 2-column Scanner & History grids, and `configChanges` handling so unfolding never loses your active package or install progress.
+- **Frosted Glass Floating Dock** — Translucent multi-layer acrylic pill dock with specular rim borders, spring-animated sliding active pill, and matching quick-pick button.
+- **VirusTotal Integration (BYO API Key)** — Add your own VirusTotal v3 API key in Settings to check a package's **SHA-256 hash** before installing (manual or auto-check). Your APKs are *never* uploaded.
+- **Storage & Folder Scanner** — New **Scan** tab discovers `.apk`, `.apks`, `.xapk`, and `.apkm` files across device storage or any chosen folder (via `OpenDocumentTree` with zero extra permissions), with format filters and sorting.
+- **Dramatically Smaller & Faster** — Removed `material-icons-extended` in favor of a lightweight geometric `ParcelIcons` set and enabled R8 minification + resource shrinking on release builds.
+- **Streamlined Home Screen** — Single **Pick File** button handling all supported formats (and only the button itself is clickable).
+- **Fluid Expressive Animations** — Spring press feedback, staggered card entrances, smooth spring-interpolated wavy progress rings, and a breathing scalloped hero emblem.
+
+---
+
 ## 💡 About — Why Parcel?
 
-Android's built-in package installer only opens single `.apk` files — it **cannot install split app bundles** like `.apks`, `.xapk`, or `.apkm`. Many sideloaded installers fill the gap with clunky legacy UIs, ads, unnecessary permissions, or blind "install everything" behavior that wastes storage.
+Android's built-in package installer only opens single `.apk` files — it **cannot install split app bundles** like `.apks`, `.xapk`, or `.apkm`.
 
 **Parcel** solves that cleanly:
 
 - **One app for every package format** — standalone `.apk` and modern split bundles (`.apks`, `.xapk`, `.apkm`, `.zip`) install atomically via Android's official `PackageInstaller` Session API.
-- **No wasted storage or broken splits** — automatically detects your phone's CPU ABI, screen density, and language to recommend only the splits your device actually needs, while still letting you override any module manually.
-- **Inspect before you install** — see app version changes (`Fresh Install` / `Update` / `Reinstall` / `Downgrade`), SDK targets, sensitive permissions, and the SHA-256 signing certificate *before* tapping Install.
-- **Zero ads, zero trackers, no root required** — completely offline local processing with Zip Slip path traversal protection built in.
-- **Genuine Material 3 Expressive design** — spring motion physics, dynamic wallpaper colors, floating toolbar navigation, split buttons, wavy progress indicators, and segmented cards.
+- **Smart split matching** — automatically detects your phone's CPU ABI, screen density, and language to recommend only the splits your device needs, with full manual override.
+- **Inspect & verify before installing** — version diffing (`Fresh Install` / `Update` / `Reinstall` / `Downgrade`), SDK targets, sensitive permission highlights, SHA-256 signing certificate fingerprint, mismatch warnings, and optional VirusTotal hash checks.
+- **Zero ads, zero trackers, no root required** — completely local unless you explicitly enable VirusTotal hash lookups with your own API key.
 
 ---
 
@@ -38,35 +51,30 @@ Android's built-in package installer only opens single `.apk` files — it **can
 | :---: | :---: | :---: | :---: |
 | <img src="docs/images/screenshot-home.jpg" alt="Parcel Home Screen" width="210" /> | <img src="docs/images/screenshot-inspect.jpg" alt="Parcel Package Inspector" width="210" /> | <img src="docs/images/screenshot-progress.jpg" alt="Parcel Install Progress" width="210" /> | <img src="docs/images/screenshot-settings.jpg" alt="Parcel Settings" width="210" /> |
 
-> *Note: Screenshots above are Material 3 Expressive UI previews depicting the implemented Compose screens.*
+> *Note: Screenshots above are Material 3 Expressive UI previews depicting the implemented Compose design language.*
 
 ---
 
 ## ✨ Features
 
-### Installation Engine
-- **Atomic Split Bundle Installs** — Streams single APKs or multi-split bundles through Android's `PackageInstaller.Session` API with real byte-level progress and `fsync`.
+### Installation & Discovery
+- **Atomic Split Bundle Installs** — Streams single APKs or multi-split bundles through `PackageInstaller.Session` with real byte-level progress and `fsync`.
 - **Smart Split Matching** — Categorizes `Base`, `CPU / ABI`, `Density`, `Language`, and `Feature` splits and auto-selects compatible modules for your device.
-- **Manual Split Override** — Filter modules with expressive `ToggleButton` chips, choose *Recommended*, *All*, or *Base APK only*, and toggle individual splits on/off.
-- **Open From Anywhere** — Registers `ACTION_VIEW` and `ACTION_SEND` intent filters for `.apk`, `.apks`, `.xapk`, and `.apkm` files so you can open packages directly from file managers or browsers.
-- **Readable Error Diagnostics** — Translates Android `PackageInstaller` failure codes into clear explanations and troubleshooting steps, with one-tap retry.
+- **Storage & Folder Scanner** — Discover `.apk`, `.apks`, `.xapk`, and `.apkm` files via device scan (`MediaStore` + optional full access) or zero-permission folder picking (`OpenDocumentTree`).
+- **Open From Anywhere** — Registers `ACTION_VIEW` and `ACTION_SEND` intent filters for opening packages straight from file managers or browsers.
+- **Readable Error Diagnostics** — Translates `PackageInstaller` failure codes into clear explanations and troubleshooting steps with one-tap retry.
 
 ### Safety & Transparency
-- **Zip Slip Protection** — Validates canonical extraction paths when unpacking `.apks`, `.xapk`, `.apkm`, and `.zip` archives.
-- **Signature Verification & Mismatch Alert** — Computes SHA-256 certificate fingerprints (tap to copy) and warns if an update is signed with a different key than the currently installed app.
-- **Version Diffing** — Compares archive `versionCode` against the installed app to label `Fresh Install`, `Update`, `Reinstall`, or `Downgrade`.
-- **Permission Breakdown** — Expandable requested permissions viewer highlighting sensitive permissions (camera, location, SMS, storage, etc.).
-- **Automatic Cache Cleanup** — Optionally deletes staged extracted APKs immediately after installation completes, plus a live cache size readout in Settings.
+- **VirusTotal v3 Hash Lookup** — Optional bring-your-own API key; only sends the SHA-256 hash (`GET /api/v3/files/{sha256}`), never uploads the APK.
+- **Zip Slip Protection** — Canonical path validation on every extracted bundle entry.
+- **Signature Verification & Mismatch Alert** — SHA-256 certificate fingerprint (tap to copy) and warning before conflicting updates.
+- **Permission Breakdown** — Expandable requested permissions viewer highlighting sensitive permissions.
+- **Automatic Cache Cleanup** — Optionally deletes staged APKs after installation completes.
 
-### Material 3 Expressive UI
-- `MaterialExpressiveTheme` with `MotionScheme.expressive()` spring physics
-- Android 12+ **Dynamic Color** (Material You) + custom violet/mint/peach fallback palette
-- `System` / `Light` / `Dark` theme mode switcher using a connected M3E `ButtonGroup`
-- `LargeFlexibleTopAppBar` & floating `HorizontalFloatingToolbar` with adjacent 56dp FAB
-- `SplitButtonLayout` for one-tap **Install / Update** plus quick overflow actions
-- `ContainedLoadingIndicator`, `CircularWavyProgressIndicator`, and `LinearWavyProgressIndicator` (toggleable in Settings)
-- `MaterialShapes` (`Cookie9Sided`, `SoftBurst`, `Clover4Leaf`, `Sunny`) & segmented stacked cards
-- Edge-to-edge layout with adaptive launcher icon + Android 13+ themed monochrome icon
+### UI & Performance
+- **120 Hz Ready** — Requests highest refresh rate matching active native resolution.
+- **Foldable & Tablet Adaptive** — Responsive single-column, dual-pane inspector, and 2-column grids across phone, unfolded foldable, and tablet screens.
+- **Material 3 Expressive** — `MaterialExpressiveTheme` with `MotionScheme.expressive()`, dynamic color (Android 12+), frosted glass floating dock, `SplitButtonLayout`, `ToggleButton` connected button groups, `ContainedLoadingIndicator`, and toggleable wavy progress indicators.
 
 ---
 
@@ -84,91 +92,46 @@ Android's built-in package installer only opens single `.apk` files — it **can
 
 ## 📲 Installation
 
-1. Download the latest `Parcel-v1.0.0.apk` from [**Releases**](https://github.com/joelsubash2000/parcel-installer/releases/latest).
+1. Download the latest APK from [**Releases**](https://github.com/joel4V/parcel-installer/releases/latest) under **Assets**.
 2. Tap the downloaded APK in your file manager and allow **Install unknown apps** when prompted.
-3. Open **Parcel**, grant **Install unknown apps** when prompted, and pick any `.apk` or split bundle.
+3. Open **Parcel**, grant **Install unknown apps**, and tap **Pick File** (or use the **Scan** tab to locate packages already on your device).
 
 Or install via ADB:
 
 ```bash
-adb install -r Parcel-v1.0.0.apk
+adb install -r Parcel-v1.1.0.apk
 ```
 
 ---
 
 ## 🔒 Permissions
 
-Parcel requests only what is required to inspect and install local packages:
-
 | Permission | Why it is needed |
 | :--- | :--- |
-| `REQUEST_INSTALL_PACKAGES` | Launches Android's `PackageInstaller` session to install your selected APKs and split bundles. |
-| `QUERY_ALL_PACKAGES` | Checks the currently installed version and signing certificate of the app you are inspecting so Parcel can warn about conflicts, downgrades, or signature mismatches. |
-
-Parcel requests **no** `INTERNET` permission — all parsing, inspection, history, and installation happen 100% locally on your device.
-
----
-
-## 🛠️ Tech Stack
-
-| Component | Version |
-| :--- | :--- |
-| Language | Kotlin `2.1.20` |
-| UI Toolkit | Jetpack Compose (`1.11.0-beta02`) |
-| Design System | Compose Material 3 Expressive (`1.5.0-alpha18`) |
-| Android Gradle Plugin | `8.9.1` (Gradle `8.11.1`) |
-| SDK Levels | `minSdk 26` · `compileSdk 36` · `targetSdk 36` |
-| Async & State | Kotlin Coroutines + `StateFlow` / `SharedFlow` |
-| Testing | JUnit 4 (JVM unit tests) |
-
-> **Note:** `androidx.compose.material3:material3` is pinned to `1.5.0-alpha18` so full Material 3 Expressive APIs build cleanly with `compileSdk = 36` (stable `1.5.0` requires `compileSdk = 37.1`).
+| `REQUEST_INSTALL_PACKAGES` | Launches Android's `PackageInstaller` session to install APKs and split bundles. |
+| `QUERY_ALL_PACKAGES` | Compares the archive's version and signing certificate with the currently installed app to detect updates, downgrades, and signature mismatches. |
+| `INTERNET` | **Only** used when you enter your own VirusTotal API key and scan a file's SHA-256 hash. Zero background network traffic. |
+| `READ_EXTERNAL_STORAGE` / `MANAGE_EXTERNAL_STORAGE` | Optional — used only by the **Scan Storage** action to discover `.apks`/`.xapk`/`.apkm` files. **Pick Folder** works without any storage permission. |
 
 ---
 
-## 🏗️ Building from Source
+## 🛠️ Building from Source
 
 ```bash
-git clone https://github.com/joelsubash2000/parcel-installer.git
+git clone https://github.com/joel4V/parcel-installer.git
 cd parcel-installer
 
 # Run unit tests
 ./gradlew testDebugUnitTest
 
+# Build R8-optimized release APK (installable)
+./gradlew assembleRelease
+
 # Build debug APK
 ./gradlew assembleDebug
 ```
 
-The built APK will be at `app/build/outputs/apk/debug/app-debug.apk`.
-
-### Project Structure
-
-```text
-app/src/main/kotlin/dev/parcel/installer/
-├── MainActivity.kt                  # Edge-to-edge host, intent filters, SAF pickers, floating toolbar
-├── MainViewModel.kt                 # State machine for parsing, split selection, installs & history
-├── data/
-│   ├── ApkInstaller.kt              # PackageInstaller session streaming & error mapping
-│   ├── InstallResultReceiver.kt     # BroadcastReceiver bridging session callbacks
-│   ├── PackageParser.kt             # APK & APKS/XAPK/APKM parser + SHA-256 cert reader
-│   ├── SplitClassifier.kt           # Pure JVM ABI/density/language split matcher
-│   ├── VersionComparator.kt         # Fresh Install / Update / Reinstall / Downgrade detector
-│   ├── HistoryStore.kt              # Local JSON install history
-│   ├── SettingsStore.kt             # SharedPreferences persistence
-│   └── Models.kt                    # Domain & UI state models
-├── ui/
-│   ├── theme/Theme.kt               # MaterialExpressiveTheme + MotionScheme.expressive()
-│   ├── components/                  # Segmented cards, badges, MaterialShapes icon backdrops
-│   └── screens/                     # Home, Review/Splits, Progress/Result, History, Settings
-└── util/
-    ├── ByteFormatter.kt             # Human-readable size formatting
-    └── ZipSafety.kt                 # Zip Slip path traversal guard
-```
-
 ---
-
-## 🤝 Contributing
-
-Issues and pull requests are welcome! If you run into a bundle format quirk or want to improve compatibility matching, feel free to open an issue with sample metadata (package name/structure only).
 
 ## 📄 License
 

@@ -3,13 +3,17 @@ package dev.parcel.installer
 import dev.parcel.installer.data.CompatibilityStatus
 import dev.parcel.installer.data.InstallActionKind
 import dev.parcel.installer.data.InstalledVersionInfo
+import dev.parcel.installer.data.PackageFormat
 import dev.parcel.installer.data.SplitCategory
 import dev.parcel.installer.data.SplitClassifier
+import dev.parcel.installer.data.StorageScanner
 import dev.parcel.installer.data.VersionComparator
+import dev.parcel.installer.data.VirusTotalClient
 import dev.parcel.installer.util.ByteFormatter
 import dev.parcel.installer.util.ZipSafety
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -142,5 +146,63 @@ class ParcelCoreTest {
         assertEquals("512 B", ByteFormatter.format(512))
         assertEquals("1.0 KB", ByteFormatter.format(1024))
         assertEquals("2.5 MB", ByteFormatter.format((2.5 * 1024 * 1024).toLong()))
+    }
+
+    @Test
+    fun detectsSupportedScannerFormats() {
+        assertEquals(PackageFormat.APK, StorageScanner.detectSupportedFormat("app-release.apk"))
+        assertEquals(PackageFormat.APKS, StorageScanner.detectSupportedFormat("Bundle.APKS"))
+        assertEquals(PackageFormat.XAPK, StorageScanner.detectSupportedFormat("game.xapk"))
+        assertEquals(PackageFormat.APKM, StorageScanner.detectSupportedFormat("update.apkm"))
+        assertNull(StorageScanner.detectSupportedFormat("photo.jpg"))
+        assertNull(StorageScanner.detectSupportedFormat("archive.tar.gz"))
+    }
+
+    @Test
+    fun parsesVirusTotalReportJson() {
+        val sampleHash = "a".repeat(64)
+        val cleanJson = """
+            {
+              "data": {
+                "attributes": {
+                  "type_description": "Android",
+                  "reputation": 12,
+                  "last_analysis_stats": {
+                    "malicious": 0,
+                    "suspicious": 0,
+                    "harmless": 5,
+                    "undetected": 61,
+                    "timeout": 1
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+        val clean = VirusTotalClient.parseFileReportJson(sampleHash, cleanJson)
+        assertTrue(clean.isClean)
+        assertEquals(0, clean.flaggedCount)
+        assertEquals(67, clean.totalEngines)
+        assertEquals(12, clean.reputation)
+        assertEquals("https://www.virustotal.com/gui/file/$sampleHash", clean.permalink)
+
+        val flaggedJson = """
+            {
+              "data": {
+                "attributes": {
+                  "last_analysis_stats": {
+                    "malicious": 4,
+                    "suspicious": 2,
+                    "harmless": 0,
+                    "undetected": 60,
+                    "timeout": 0
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+        val flagged = VirusTotalClient.parseFileReportJson(sampleHash, flaggedJson)
+        assertFalse(flagged.isClean)
+        assertEquals(6, flagged.flaggedCount)
+        assertEquals(66, flagged.totalEngines)
     }
 }

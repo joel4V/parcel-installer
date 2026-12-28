@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,15 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.History
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
@@ -41,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,7 +47,9 @@ import androidx.compose.ui.unit.dp
 import dev.parcel.installer.data.InstallHistoryItem
 import dev.parcel.installer.data.PackageFormat
 import dev.parcel.installer.ui.components.ExpressiveBadge
+import dev.parcel.installer.ui.components.ParcelIcons
 import dev.parcel.installer.ui.components.segmentedCardShape
+import dev.parcel.installer.ui.components.staggeredEntrance
 import dev.parcel.installer.util.ByteFormatter
 import java.text.DateFormat
 import java.util.Date
@@ -102,100 +103,130 @@ fun HistoryScreen(
         )
     }
 
-    LazyColumn(
+    BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = contentPadding.calculateTopPadding() + 8.dp,
-            bottom = contentPadding.calculateBottomPadding() + 116.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+        contentAlignment = Alignment.TopCenter
     ) {
-        if (history.isNotEmpty()) {
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
+        val isWide = maxWidth >= 700.dp
+        val maxContentWidth = if (isWide) 960.dp else 640.dp
+
+        LazyColumn(
+            modifier = Modifier
+                .widthIn(max = maxContentWidth)
+                .fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = contentPadding.calculateTopPadding() + 8.dp,
+                bottom = contentPadding.calculateBottomPadding() + 120.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(if (isWide) 8.dp else 3.dp)
+        ) {
+            if (history.isNotEmpty()) {
+                item {
                     Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            .fillMaxWidth()
+                            .padding(bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        HistoryFilter.entries.forEach { option ->
-                            ToggleButton(
-                                checked = filter == option,
-                                onCheckedChange = { filter = option },
-                                shapes = ToggleButtonDefaults.shapes()
-                            ) {
-                                Text(option.label, maxLines = 1)
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            HistoryFilter.entries.forEach { option ->
+                                ToggleButton(
+                                    checked = filter == option,
+                                    onCheckedChange = { filter = option },
+                                    shapes = ToggleButtonDefaults.shapes()
+                                ) {
+                                    Text(option.label, maxLines = 1)
+                                }
                             }
                         }
-                    }
-                    Spacer(Modifier.width(4.dp))
-                    TextButton(onClick = { showClearDialog = true }) {
-                        Icon(
-                            Icons.Rounded.DeleteOutline,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
                         Spacer(Modifier.width(4.dp))
-                        Text("Clear")
+                        TextButton(onClick = { showClearDialog = true }) {
+                            Icon(
+                                ParcelIcons.Trash,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text("Clear")
+                        }
                     }
                 }
             }
-        }
 
-        if (filtered.isEmpty()) {
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 72.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    val shape = MaterialShapes.Sunny.toShape()
-                    Box(
+            if (filtered.isEmpty()) {
+                item {
+                    Column(
                         modifier = Modifier
-                            .size(92.dp)
-                            .clip(shape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 72.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.History,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(40.dp)
+                        val shape = MaterialShapes.Sunny.toShape()
+                        Box(
+                            modifier = Modifier
+                                .size(92.dp)
+                                .clip(shape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = ParcelIcons.History,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(38.dp)
+                            )
+                        }
+                        Spacer(Modifier.height(18.dp))
+                        Text(
+                            text = if (history.isEmpty()) "No installs yet" else "No matching records",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = if (history.isEmpty()) "Every APK and split bundle you install with Parcel will appear here."
+                            else "Try switching your filter to see other installs.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
                         )
                     }
-                    Spacer(Modifier.height(18.dp))
-                    Text(
-                        text = if (history.isEmpty()) "No installs yet" else "No matching records",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = if (history.isEmpty()) "Every APK and split bundle you install with Parcel will appear here."
-                        else "Try switching your filter to see other installs.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
+                }
+            } else if (isWide) {
+                val rows = filtered.chunked(2)
+                itemsIndexed(rows, key = { idx, pair -> "${idx}_${pair.first().id}" }) { rowIdx, pair ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .staggeredEntrance(rowIdx),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        pair.forEach { item ->
+                            HistoryRowCard(
+                                item = item,
+                                shape = RoundedCornerShape(22.dp),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            } else {
+                itemsIndexed(filtered, key = { _, item -> item.id }) { index, item ->
+                    HistoryRowCard(
+                        item = item,
+                        shape = segmentedCardShape(index, filtered.size),
+                        modifier = Modifier.staggeredEntrance(index)
                     )
                 }
-            }
-        } else {
-            itemsIndexed(filtered, key = { _, item -> item.id }) { index, item ->
-                HistoryRowCard(
-                    item = item,
-                    shape = segmentedCardShape(index, filtered.size)
-                )
             }
         }
     }
@@ -204,7 +235,8 @@ fun HistoryScreen(
 @Composable
 private fun HistoryRowCard(
     item: InstallHistoryItem,
-    shape: androidx.compose.ui.graphics.Shape
+    shape: Shape,
+    modifier: Modifier = Modifier
 ) {
     val dateLabel = remember(item.timestampMillis) {
         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.timestampMillis))
@@ -213,7 +245,7 @@ private fun HistoryRowCard(
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = shape,
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -230,7 +262,7 @@ private fun HistoryRowCard(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = if (item.success) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
+                    imageVector = if (item.success) ParcelIcons.CheckCircle else ParcelIcons.Alert,
                     contentDescription = null,
                     tint = if (item.success) MaterialTheme.colorScheme.onSecondaryContainer
                     else MaterialTheme.colorScheme.onErrorContainer,

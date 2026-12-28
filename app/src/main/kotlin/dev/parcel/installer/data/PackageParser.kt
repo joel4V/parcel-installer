@@ -58,15 +58,26 @@ class PackageParser(private val context: Context) {
         try {
             onProgress("Reading package stream…")
             val copiedFile = File(stagingRoot, safeName)
+            val digest = MessageDigest.getInstance("SHA-256")
             context.contentResolver.openInputStream(uri)?.use { input ->
                 FileOutputStream(copiedFile).use { output ->
-                    input.copyTo(output, bufferSize = 64 * 1024)
+                    val buffer = ByteArray(64 * 1024)
+                    var read = input.read(buffer)
+                    while (read >= 0) {
+                        if (read > 0) {
+                            output.write(buffer, 0, read)
+                            digest.update(buffer, 0, read)
+                        }
+                        read = input.read(buffer)
+                    }
                 }
             } ?: error("Unable to open the selected file.")
 
             if (copiedFile.length() == 0L) {
                 error("The selected file is empty.")
             }
+
+            val fileSha256 = digest.digest().joinToString("") { String.format(Locale.US, "%02x", it) }
 
             val detectedFormat = detectFormat(safeName, copiedFile)
             val isBundleArchive = detectedFormat != PackageFormat.APK || hasNestedApks(copiedFile)
@@ -77,6 +88,7 @@ class PackageParser(private val context: Context) {
                     stagingRoot = stagingRoot,
                     archiveFile = copiedFile,
                     sourceFileName = rawName,
+                    fileSha256 = fileSha256,
                     format = if (detectedFormat == PackageFormat.APK) PackageFormat.APKS else detectedFormat,
                     autoSelectCompatible = autoSelectCompatible,
                     onProgress = onProgress
@@ -87,6 +99,7 @@ class PackageParser(private val context: Context) {
                     stagingRoot = stagingRoot,
                     apkFile = copiedFile,
                     sourceFileName = rawName,
+                    fileSha256 = fileSha256,
                     onProgress = onProgress
                 )
             }
@@ -101,6 +114,7 @@ class PackageParser(private val context: Context) {
         stagingRoot: File,
         apkFile: File,
         sourceFileName: String,
+        fileSha256: String,
         onProgress: (String) -> Unit
     ): ParsedPackage {
         onProgress("Reading APK manifest & signature…")
@@ -153,6 +167,7 @@ class PackageParser(private val context: Context) {
             minSdk = appInfo?.minSdkVersion ?: 0,
             targetSdk = appInfo?.targetSdkVersion ?: 0,
             icon = icon,
+            fileSha256 = fileSha256,
             totalArchiveSizeBytes = apkFile.length(),
             splits = listOf(split),
             permissions = extractPermissions(pkgInfo),
@@ -169,6 +184,7 @@ class PackageParser(private val context: Context) {
         stagingRoot: File,
         archiveFile: File,
         sourceFileName: String,
+        fileSha256: String,
         format: PackageFormat,
         autoSelectCompatible: Boolean,
         onProgress: (String) -> Unit
@@ -314,6 +330,7 @@ class PackageParser(private val context: Context) {
             minSdk = appInfo?.minSdkVersion ?: 0,
             targetSdk = appInfo?.targetSdkVersion ?: 0,
             icon = icon,
+            fileSha256 = fileSha256,
             totalArchiveSizeBytes = archiveSize,
             splits = splits,
             permissions = pkgInfo?.let { extractPermissions(it) }.orEmpty(),

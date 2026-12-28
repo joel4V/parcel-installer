@@ -41,6 +41,7 @@ data class ParsedPackage(
     val minSdk: Int,
     val targetSdk: Int,
     val icon: ImageBitmap?,
+    val fileSha256: String,
     val totalArchiveSizeBytes: Long,
     val splits: List<SplitEntry>,
     val permissions: List<PermissionDetail>,
@@ -87,7 +88,10 @@ data class AppSettings(
     val autoCleanCache: Boolean = true,
     val saveInstallHistory: Boolean = true,
     val warnSignatureMismatch: Boolean = true,
-    val expressiveWavyProgress: Boolean = true
+    val expressiveWavyProgress: Boolean = true,
+    val preferHighRefreshRate: Boolean = true,
+    val virusTotalApiKey: String = "",
+    val autoScanVirusTotal: Boolean = false
 )
 
 sealed interface InstallState {
@@ -130,6 +134,7 @@ sealed interface InstallState {
 
 enum class AppTab(val label: String) {
     INSTALL("Install"),
+    SCAN("Scan"),
     HISTORY("History"),
     SETTINGS("Settings")
 }
