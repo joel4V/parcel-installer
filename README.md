@@ -4,7 +4,7 @@
 
 # Parcel
 
-**A fluid, 120 Hz, foldable-ready `.apk`, `.apks`, `.xapk`, and `.apkm` installer crafted with Material 3 Expressive.**
+**A fluid, Modern, Native `.apk`, `.apks`, `.xapk`, and `.apkm` installer crafted with Material 3 Expressive.**
 
 [![Release](https://img.shields.io/github/v/release/joel4V/parcel-installer?style=flat-square&color=5D3FD3&label=release)](https://github.com/joel4V/parcel-installer/releases/latest)
 [![Version](https://img.shields.io/badge/Version-1.1.0-5D3FD3?style=flat-square)](https://github.com/joel4V/parcel-installer/releases/latest)
