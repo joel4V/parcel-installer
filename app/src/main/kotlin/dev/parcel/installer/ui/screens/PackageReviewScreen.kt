@@ -85,6 +85,7 @@ import dev.parcel.installer.util.ByteFormatter
 fun PackageReviewScreen(
     pkg: ParsedPackage,
     canInstallPackages: Boolean,
+    shizukuReady: Boolean,
     warnSignatureMismatch: Boolean,
     hasVirusTotalKey: Boolean,
     virusTotalState: VirusTotalState,
@@ -287,25 +288,30 @@ fun PackageReviewScreen(
                 Box {
                     SplitButtonLayout(
                         leadingButton = {
+                            val readyToInstall = shizukuReady || canInstallPackages
                             SplitButtonDefaults.LeadingButton(
                                 onClick = {
-                                    if (canInstallPackages) onInstall() else onGrantPermission()
+                                    if (readyToInstall) onInstall() else onGrantPermission()
                                 },
                                 modifier = Modifier
                                     .height(56.dp)
-                                    .width(248.dp)
+                                    .width(260.dp)
                             ) {
                                 Icon(
-                                    imageVector = if (canInstallPackages) ParcelIcons.Download else ParcelIcons.Shield,
+                                    imageVector = when {
+                                        shizukuReady -> ParcelIcons.Sparkle
+                                        canInstallPackages -> ParcelIcons.Download
+                                        else -> ParcelIcons.Shield
+                                    },
                                     contentDescription = null,
                                     modifier = Modifier.size(ButtonDefaults.IconSize)
                                 )
                                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                                 Text(
-                                    text = if (canInstallPackages) {
-                                        "${if (pkg.actionKind == InstallActionKind.UPDATE) "Update" else "Install"} • ${ByteFormatter.format(pkg.selectedSizeBytes)}"
-                                    } else {
-                                        "Allow Unknown Apps"
+                                    text = when {
+                                        shizukuReady -> "${if (pkg.actionKind == InstallActionKind.UPDATE) "Silent Update" else "Silent Install"} • ${ByteFormatter.format(pkg.selectedSizeBytes)}"
+                                        canInstallPackages -> "${if (pkg.actionKind == InstallActionKind.UPDATE) "Update" else "Install"} • ${ByteFormatter.format(pkg.selectedSizeBytes)}"
+                                        else -> "Allow Unknown Apps"
                                     },
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,

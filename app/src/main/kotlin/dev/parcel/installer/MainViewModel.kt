@@ -21,6 +21,9 @@ import dev.parcel.installer.data.PackageParser
 import dev.parcel.installer.data.ParsedPackage
 import dev.parcel.installer.data.ScannedPackageFile
 import dev.parcel.installer.data.SettingsStore
+import dev.parcel.installer.data.ShizukuInstallResult
+import dev.parcel.installer.data.ShizukuManager
+import dev.parcel.installer.data.ShizukuStatus
 import dev.parcel.installer.data.SplitCategory
 import dev.parcel.installer.data.SplitClassifier
 import dev.parcel.installer.data.StorageScanner
@@ -54,8 +57,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val parser = PackageParser(application)
     private val installer = ApkInstaller(application)
+    private val shizukuManager = ShizukuManager(application)
     private val historyStore = HistoryStore(application)
     private val settingsStore = SettingsStore(application)
+
+    val shizukuStatus: StateFlow<ShizukuStatus> = shizukuManager.status
+    val shizukuUidLabel: StateFlow<String?> = shizukuManager.uidLabel
 
     private val _selectedTab = MutableStateFlow(AppTab.INSTALL)
     val selectedTab: StateFlow<AppTab> = _selectedTab.asStateFlow()
@@ -195,6 +202,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshStorageAccess() {
         _hasFullStorageAccess.value = StorageScanner.hasFullStorageAccess()
+    }
+
+    fun refreshShizukuStatus() {
+        shizukuManager.refreshStatus()
+    }
+
+    fun requestShizukuPermission() {
+        shizukuManager.requestPermission()
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        shizukuManager.release()
     }
 
     fun handleIncomingUri(uri: Uri) {
@@ -353,10 +373,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             else -> null
         } ?: return
 
-        refreshInstallPermission()
-        if (!_canInstallPackages.value) {
-            _snackbarEvents.tryEmit("Allow 'Install unknown apps' first to continue")
-            return
+        val shouldUseShizuku = _settings.value.useShizuku && shizukuManager.isReady()
+        if (!shouldUseShizuku) {
+            refreshInstallPermission()
+            if (!_canInstallPackages.value) {
+                _snackbarEvents.tryEmit(
+                    if (_settings.value.useShizuku) "Shizuku isn't ready — allow 'Install unknown apps' or start Shizuku"
+                    else "Allow 'Install unknown apps' first to continue"
+                )
+                return
+            }
         }
 
         if (pkg.selectedSplits.isEmpty()) {
@@ -372,8 +398,54 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 currentFileName = pkg.selectedSplits.first().fileName,
                 bytesWritten = 0L,
                 totalBytes = pkg.selectedSizeBytes.coerceAtLeast(1L),
-                stageLabel = "Preparing install session…"
+                stageLabel = if (shouldUseShizuku) "Starting silent Shizuku install…" else "Preparing install session…"
             )
+
+            if (shouldUseShizuku) {
+                val result = shizukuManager.installSilently(
+                    pkg = pkg,
+                    onProgress = { progress, fileName, written, total, stage ->
+                        _installState.value = InstallState.Installing(
+                            pkg = pkg,
+                            progress = progress,
+                            currentFileName = fileName,
+                            bytesWritten = written,
+                            totalBytes = total,
+                            stageLabel = stage
+                        )
+                    }
+                )
+                when (result) {
+                    is ShizukuInstallResult.Success -> {
+                        recordHistory(pkg, success = true, statusMessage = "Installed silently via Shizuku")
+                        _installState.value = InstallState.Success(
+                            pkg = pkg,
+                            message = when (pkg.actionKind) {
+                                InstallActionKind.UPDATE -> "Updated silently to v${pkg.versionName}"
+                                InstallActionKind.DOWNGRADE -> "Installed silently v${pkg.versionName}"
+                                InstallActionKind.REINSTALL -> "Reinstalled silently v${pkg.versionName}"
+                                InstallActionKind.NEW_INSTALL -> "Installed silently via Shizuku"
+                            }
+                        )
+                        if (_settings.value.autoCleanCache) {
+                            cleanupPackageStaging(pkg)
+                        }
+                        refreshCacheSize()
+                    }
+                    is ShizukuInstallResult.Failure -> {
+                        recordHistory(pkg, success = false, statusMessage = "Shizuku: ${result.message}")
+                        _installState.value = InstallState.Failed(
+                            title = "Silent install failed",
+                            detail = result.message,
+                            suggestion = "Verify Shizuku is running and has permission, or disable Shizuku mode to use the standard Android installer.",
+                            recoverablePackage = pkg.takeIf { it.stagingDir.exists() }
+                        )
+                        refreshCacheSize()
+                    }
+                }
+                return@launch
+            }
+
             try {
                 val sessionId = installer.installPackage(
                     pkg = pkg,

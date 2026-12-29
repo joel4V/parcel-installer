@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -38,6 +37,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
 import dev.parcel.installer.data.AppTab
 
 private data class DockDestination(
@@ -47,21 +50,33 @@ private data class DockDestination(
 )
 
 /**
- * Translucent frosted-glass floating dock with specular rim lighting and a fluid
- * spring-driven pill indicator optimized for 120 Hz scrolling and foldable screens.
+ * Translucent frosted-glass floating dock with real GPU backdrop blur (via Haze on API 31+),
+ * specular rim lighting, spring sliding active pill, and a dedicated Search/Scanner button.
  */
 @Composable
 fun FrostedGlassDock(
     selectedTab: AppTab,
+    hazeState: HazeState,
+    blurDp: Float,
     onSelectTab: (AppTab) -> Unit,
-    onQuickPick: () -> Unit,
+    onSearchClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val glassBase = if (isDark) {
-        MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.62f)
+    val clampedBlur = blurDp.coerceIn(0f, 24f)
+
+    val tintColor = if (isDark) {
+        MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = if (clampedBlur > 0f) 0.42f else 0.72f)
     } else {
-        MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.68f)
+        MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = if (clampedBlur > 0f) 0.50f else 0.78f)
+    }
+    val hazeStyle = remember(tintColor, clampedBlur) {
+        HazeStyle(
+            backgroundColor = Color.Transparent,
+            tint = HazeTint(color = tintColor),
+            blurRadius = clampedBlur.dp,
+            noiseFactor = 0.04f
+        )
     }
     val glassSheen = Brush.verticalGradient(
         colors = if (isDark) {
@@ -72,9 +87,9 @@ fun FrostedGlassDock(
             )
         } else {
             listOf(
-                Color.White.copy(alpha = 0.72f),
-                Color.White.copy(alpha = 0.25f),
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.14f)
+                Color.White.copy(alpha = 0.62f),
+                Color.White.copy(alpha = 0.18f),
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.12f)
             )
         }
     )
@@ -86,8 +101,8 @@ fun FrostedGlassDock(
             )
         } else {
             listOf(
-                Color.White.copy(alpha = 0.92f),
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                Color.White.copy(alpha = 0.90f),
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)
             )
         }
     )
@@ -95,38 +110,44 @@ fun FrostedGlassDock(
     val destinations = remember {
         listOf(
             DockDestination(AppTab.INSTALL, ParcelIcons.Package, "Install"),
-            DockDestination(AppTab.SCAN, ParcelIcons.Search, "Scan"),
             DockDestination(AppTab.HISTORY, ParcelIcons.History, "History"),
             DockDestination(AppTab.SETTINGS, ParcelIcons.Settings, "Settings")
         )
     }
-    val activeIndex = destinations.indexOfFirst { it.tab == selectedTab }.coerceAtLeast(0)
+    val isScanActive = selectedTab == AppTab.SCAN
+    val activeIndex = destinations.indexOfFirst { it.tab == selectedTab }
 
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Frosted glass navigation pill
+        // Frosted blurred navigation pill (Install | History | Settings)
         BoxWithConstraints(
             modifier = Modifier
                 .height(64.dp)
-                .width(248.dp)
+                .width(214.dp)
                 .shadow(
-                    elevation = if (isDark) 20.dp else 14.dp,
+                    elevation = if (isDark) 18.dp else 12.dp,
                     shape = CircleShape,
-                    ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
-                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                    ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                 )
                 .clip(CircleShape)
-                .background(glassBase)
+                .then(
+                    if (clampedBlur > 0f) {
+                        Modifier.hazeEffect(state = hazeState, style = hazeStyle)
+                    } else {
+                        Modifier.background(tintColor)
+                    }
+                )
                 .background(glassSheen)
                 .border(width = 1.dp, brush = glassBorder, shape = CircleShape)
                 .padding(horizontal = 6.dp, vertical = 6.dp)
         ) {
             val slotWidth = maxWidth / destinations.size
             val indicatorOffset by animateDpAsState(
-                targetValue = slotWidth * activeIndex,
+                targetValue = slotWidth * activeIndex.coerceAtLeast(0),
                 animationSpec = spring(
                     dampingRatio = 0.72f,
                     stiffness = 440f
@@ -134,27 +155,29 @@ fun FrostedGlassDock(
                 label = "dock_indicator"
             )
 
-            // Sliding expressive active pill
-            Box(
-                modifier = Modifier
-                    .offset(x = indicatorOffset)
-                    .width(slotWidth)
-                    .fillMaxHeight()
-                    .clip(CircleShape)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.88f else 0.96f),
-                                MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.72f else 0.84f)
+            // Sliding expressive active pill (hidden cleanly when Search button is active)
+            if (activeIndex >= 0) {
+                Box(
+                    modifier = Modifier
+                        .offset(x = indicatorOffset)
+                        .width(slotWidth)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.90f else 0.96f),
+                                    MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.74f else 0.84f)
+                                )
                             )
                         )
-                    )
-                    .border(
-                        width = 0.75.dp,
-                        color = Color.White.copy(alpha = if (isDark) 0.26f else 0.45f),
-                        shape = CircleShape
-                    )
-            )
+                        .border(
+                            width = 0.75.dp,
+                            color = Color.White.copy(alpha = if (isDark) 0.28f else 0.45f),
+                            shape = CircleShape
+                        )
+                )
+            }
 
             Row(modifier = Modifier.fillMaxSize()) {
                 destinations.forEach { dest ->
@@ -163,7 +186,7 @@ fun FrostedGlassDock(
                         targetValue = if (isSelected) {
                             MaterialTheme.colorScheme.onPrimary
                         } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f)
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.80f)
                         },
                         animationSpec = spring(stiffness = 420f),
                         label = "dock_tint"
@@ -199,43 +222,64 @@ fun FrostedGlassDock(
             }
         }
 
-        // Frosted glass quick-pick '+' button
-        val fabInteraction = remember { MutableInteractionSource() }
-        val fabShape = RoundedCornerShape(22.dp)
+        // Dedicated frosted blurred Search / Storage Scanner button (replaces '+')
+        val searchInteraction = remember { MutableInteractionSource() }
+        val searchBg by animateColorAsState(
+            targetValue = if (isScanActive) {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.94f)
+            } else {
+                tintColor
+            },
+            animationSpec = spring(stiffness = 400f),
+            label = "search_bg"
+        )
+        val searchTint by animateColorAsState(
+            targetValue = if (isScanActive) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.84f)
+            },
+            animationSpec = spring(stiffness = 400f),
+            label = "search_tint"
+        )
+
         Box(
             modifier = Modifier
-                .size(60.dp)
-                .expressivePress(fabInteraction, pressedScale = 0.90f)
+                .size(64.dp)
+                .expressivePress(searchInteraction, pressedScale = 0.90f)
                 .shadow(
                     elevation = if (isDark) 18.dp else 12.dp,
-                    shape = fabShape,
-                    ambientColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f),
-                    spotColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f)
+                    shape = CircleShape,
+                    ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
                 )
-                .clip(fabShape)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (isDark) 0.80f else 0.88f),
-                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (isDark) 0.64f else 0.72f)
-                        )
-                    )
+                .clip(CircleShape)
+                .then(
+                    if (clampedBlur > 0f && !isScanActive) {
+                        Modifier.hazeEffect(state = hazeState, style = hazeStyle)
+                    } else {
+                        Modifier.background(searchBg)
+                    }
                 )
-                .border(width = 1.dp, brush = glassBorder, shape = fabShape)
+                .background(glassSheen)
+                .border(width = 1.dp, brush = glassBorder, shape = CircleShape)
                 .clickable(
-                    interactionSource = fabInteraction,
+                    interactionSource = searchInteraction,
                     indication = null,
-                    role = Role.Button,
-                    onClick = onQuickPick
+                    role = Role.Tab,
+                    onClick = onSearchClick
                 )
-                .semantics { contentDescription = "Pick File" },
+                .semantics {
+                    contentDescription = "Search packages"
+                    selected = isScanActive
+                },
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = ParcelIcons.Add,
-                contentDescription = "Pick File",
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.size(26.dp)
+                imageVector = ParcelIcons.Search,
+                contentDescription = "Search packages",
+                tint = searchTint,
+                modifier = Modifier.size(23.dp)
             )
         }
     }

@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -51,21 +52,27 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.parcel.installer.BuildConfig
 import dev.parcel.installer.data.AppSettings
+import dev.parcel.installer.data.ShizukuStatus
 import dev.parcel.installer.data.ThemeMode
+import dev.parcel.installer.ui.components.ExpressiveBadge
 import dev.parcel.installer.ui.components.ParcelIcons
 import dev.parcel.installer.ui.components.SectionHeader
 import dev.parcel.installer.ui.components.segmentedCardShape
 import dev.parcel.installer.ui.components.staggeredEntrance
 import dev.parcel.installer.util.ByteFormatter
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
     canInstallPackages: Boolean,
+    shizukuStatus: ShizukuStatus,
+    shizukuUidLabel: String?,
     cacheSizeBytes: Long,
     maxRefreshRateHz: Float,
     onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
     onGrantPermission: () -> Unit,
+    onShizukuAction: () -> Unit,
     onClearCache: () -> Unit,
     onNotify: (String) -> Unit,
     contentPadding: PaddingValues,
@@ -93,7 +100,7 @@ fun SettingsScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Appearance & Display group
+            // Appearance & Display group (with Dock blur slider, no wavy toggle)
             item {
                 val dynamicAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                 val itemCount = if (dynamicAvailable) 4 else 3
@@ -167,15 +174,115 @@ fun SettingsScreen(
                     )
                     idx++
 
+                    // Dock blur control slider
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = segmentedCardShape(idx, itemCount),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        val blurRounded = settings.dockBlurDp.roundToInt()
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(38.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.secondaryContainer),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = ParcelIcons.Layers,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                    Spacer(Modifier.width(14.dp))
+                                    Column {
+                                        Text(
+                                            text = "Dock blur",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            text = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                                "Adjust frosted glass blur behind dock"
+                                            } else {
+                                                "Translucent tint fallback on Android 11 and below"
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                ExpressiveBadge(
+                                    text = if (blurRounded == 0) "Off" else "$blurRounded dp",
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Slider(
+                                value = settings.dockBlurDp,
+                                onValueChange = { value ->
+                                    onUpdateSettings { it.copy(dockBlurDp = value.roundToInt().toFloat()) }
+                                },
+                                valueRange = 0f..24f,
+                                steps = 11,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Shizuku Silent Install section
+            item {
+                Column(
+                    modifier = Modifier.staggeredEntrance(1),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    SectionHeader(title = "Shizuku silent install")
+
+                    val statusSubtitle = when (shizukuStatus) {
+                        ShizukuStatus.NOT_INSTALLED -> "Install Shizuku to enable silent installs without root"
+                        ShizukuStatus.STOPPED -> "Start the Shizuku service, then tap Refresh"
+                        ShizukuStatus.PERMISSION_REQUIRED -> "Grant Parcel permission inside Shizuku"
+                        ShizukuStatus.READY -> shizukuUidLabel ?: "Connected & ready for silent installs"
+                    }
+                    val actionLabel = when (shizukuStatus) {
+                        ShizukuStatus.NOT_INSTALLED -> "Get"
+                        ShizukuStatus.STOPPED -> "Refresh"
+                        ShizukuStatus.PERMISSION_REQUIRED -> "Allow"
+                        ShizukuStatus.READY -> "Refresh"
+                    }
+
+                    SettingsActionRow(
+                        icon = ParcelIcons.Sparkle,
+                        title = "Shizuku status: ${shizukuStatus.label}",
+                        subtitle = statusSubtitle,
+                        actionLabel = actionLabel,
+                        onClick = onShizukuAction,
+                        shape = segmentedCardShape(0, 2)
+                    )
+
                     SettingsToggleRow(
-                        icon = ParcelIcons.Wave,
-                        title = "Wavy progress indicators",
-                        subtitle = "Use Material 3 Expressive wavy progress during installs",
-                        checked = settings.expressiveWavyProgress,
+                        icon = ParcelIcons.Download,
+                        title = "Silent install via Shizuku",
+                        subtitle = "Install single APKs & split bundles without system popups",
+                        checked = settings.useShizuku,
                         onCheckedChange = { checked ->
-                            onUpdateSettings { it.copy(expressiveWavyProgress = checked) }
+                            onUpdateSettings { it.copy(useShizuku = checked) }
+                            if (checked && shizukuStatus == ShizukuStatus.PERMISSION_REQUIRED) {
+                                onShizukuAction()
+                            }
                         },
-                        shape = segmentedCardShape(idx, itemCount)
+                        shape = segmentedCardShape(1, 2)
                     )
                 }
             }
@@ -183,7 +290,7 @@ fun SettingsScreen(
             // VirusTotal Security Integration
             item {
                 Column(
-                    modifier = Modifier.staggeredEntrance(1),
+                    modifier = Modifier.staggeredEntrance(2),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     SectionHeader(title = "VirusTotal security")
@@ -218,7 +325,7 @@ fun SettingsScreen(
                                     )
                                     Text(
                                         text = if (settings.virusTotalApiKey.isNotBlank()) "Key configured • stored locally only"
-                                        else "Optional — brings your own VirusTotal v3 key",
+                                        else "Optional — bring your own VirusTotal v3 key",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -317,7 +424,7 @@ fun SettingsScreen(
             // Installer behavior group
             item {
                 Column(
-                    modifier = Modifier.staggeredEntrance(2),
+                    modifier = Modifier.staggeredEntrance(3),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     SectionHeader(title = "Installer")
@@ -355,7 +462,7 @@ fun SettingsScreen(
             // Storage & History
             item {
                 Column(
-                    modifier = Modifier.staggeredEntrance(3),
+                    modifier = Modifier.staggeredEntrance(4),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     SectionHeader(title = "Storage & history")
@@ -397,7 +504,7 @@ fun SettingsScreen(
                     shape = RoundedCornerShape(24.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .staggeredEntrance(4)
+                        .staggeredEntrance(5)
                 ) {
                     Row(
                         modifier = Modifier.padding(16.dp),
@@ -424,7 +531,7 @@ fun SettingsScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Version ${BuildConfig.VERSION_NAME} • Material 3 Expressive • 120 Hz Ready",
+                                text = "Version ${BuildConfig.VERSION_NAME} • Material 3 Expressive • Shizuku & 120 Hz",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

@@ -4,6 +4,7 @@ import dev.parcel.installer.data.CompatibilityStatus
 import dev.parcel.installer.data.InstallActionKind
 import dev.parcel.installer.data.InstalledVersionInfo
 import dev.parcel.installer.data.PackageFormat
+import dev.parcel.installer.data.ShizukuManager
 import dev.parcel.installer.data.SplitCategory
 import dev.parcel.installer.data.SplitClassifier
 import dev.parcel.installer.data.StorageScanner
@@ -204,5 +205,13 @@ class ParcelCoreTest {
         assertFalse(flagged.isClean)
         assertEquals(6, flagged.flaggedCount)
         assertEquals(66, flagged.totalEngines)
+    }
+
+    @Test
+    fun parsesShizukuSessionId() {
+        assertEquals(123456, ShizukuManager.parseSessionId("Success: created install session [123456]"))
+        assertEquals(7, ShizukuManager.parseSessionId("created [7]"))
+        assertNull(ShizukuManager.parseSessionId("ERROR(1): Failure [INSTALL_FAILED_INTERNAL_ERROR]"))
+        assertNull(ShizukuManager.parseSessionId("no session id"))
     }
 }

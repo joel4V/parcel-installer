@@ -86,7 +86,6 @@ fun ParsingScreen(
 @Composable
 fun InstallingScreen(
     state: InstallState.Installing,
-    expressiveWavy: Boolean,
     modifier: Modifier = Modifier
 ) {
     val smoothProgress by animateFloatAsState(
@@ -106,18 +105,10 @@ fun InstallingScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(contentAlignment = Alignment.Center) {
-                if (expressiveWavy) {
-                    CircularWavyProgressIndicator(
-                        progress = { smoothProgress },
-                        modifier = Modifier.size(136.dp)
-                    )
-                } else {
-                    CircularProgressIndicator(
-                        progress = { smoothProgress },
-                        modifier = Modifier.size(128.dp),
-                        strokeWidth = 8.dp
-                    )
-                }
+                CircularWavyProgressIndicator(
+                    progress = { smoothProgress },
+                    modifier = Modifier.size(136.dp)
+                )
                 Text(
                     text = "$pct%",
                     style = MaterialTheme.typography.headlineMedium,
@@ -145,17 +136,10 @@ fun InstallingScreen(
 
             Spacer(Modifier.height(20.dp))
 
-            if (expressiveWavy) {
-                LinearWavyProgressIndicator(
-                    progress = { smoothProgress },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            } else {
-                LinearProgressIndicator(
-                    progress = { smoothProgress },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+            LinearWavyProgressIndicator(
+                progress = { smoothProgress },
+                modifier = Modifier.fillMaxWidth()
+            )
 
             Spacer(Modifier.height(12.dp))
 

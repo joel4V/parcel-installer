@@ -88,8 +88,9 @@ data class AppSettings(
     val autoCleanCache: Boolean = true,
     val saveInstallHistory: Boolean = true,
     val warnSignatureMismatch: Boolean = true,
-    val expressiveWavyProgress: Boolean = true,
     val preferHighRefreshRate: Boolean = true,
+    val dockBlurDp: Float = 8f,
+    val useShizuku: Boolean = false,
     val virusTotalApiKey: String = "",
     val autoScanVirusTotal: Boolean = false
 )

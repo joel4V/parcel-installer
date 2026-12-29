@@ -150,17 +150,20 @@ object ParcelIcons {
 
     val Settings: ImageVector by lazy {
         stroked("Settings") {
-            moveTo(15f, 12f)
-            arcTo(3f, 3f, 0f, false, true, 9f, 12f)
-            arcTo(3f, 3f, 0f, false, true, 15f, 12f)
-            moveTo(12f, 3.5f); lineTo(12f, 6f)
-            moveTo(12f, 18f); lineTo(12f, 20.5f)
-            moveTo(3.5f, 12f); lineTo(6f, 12f)
-            moveTo(18f, 12f); lineTo(20.5f, 12f)
-            moveTo(6f, 6f); lineTo(7.8f, 7.8f)
-            moveTo(16.2f, 16.2f); lineTo(18f, 18f)
-            moveTo(18f, 6f); lineTo(16.2f, 7.8f)
-            moveTo(7.8f, 16.2f); lineTo(6f, 18f)
+            // Proper 6-tooth mechanical gear outline (distinct from sun/brightness icon)
+            moveTo(9.8f, 3.2f); lineTo(14.2f, 3.2f); lineTo(14.8f, 6.2f)
+            lineTo(16.6f, 7.2f); lineTo(19.5f, 6.1f); lineTo(21.7f, 9.9f)
+            lineTo(19.3f, 11.9f); lineTo(19.3f, 12.1f); lineTo(21.7f, 14.1f)
+            lineTo(19.5f, 17.9f); lineTo(16.6f, 16.8f); lineTo(14.8f, 17.8f)
+            lineTo(14.2f, 20.8f); lineTo(9.8f, 20.8f); lineTo(9.2f, 17.8f)
+            lineTo(7.4f, 16.8f); lineTo(4.5f, 17.9f); lineTo(2.3f, 14.1f)
+            lineTo(4.7f, 12.1f); lineTo(4.7f, 11.9f); lineTo(2.3f, 9.9f)
+            lineTo(4.5f, 6.1f); lineTo(7.4f, 7.2f); lineTo(9.2f, 6.2f)
+            close()
+            // Center axle hole
+            moveTo(15.2f, 12f)
+            arcTo(3.2f, 3.2f, 0f, false, true, 8.8f, 12f)
+            arcTo(3.2f, 3.2f, 0f, false, true, 15.2f, 12f)
         }
     }
 

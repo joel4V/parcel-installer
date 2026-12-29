@@ -7,28 +7,34 @@
 **A fluid, 120 Hz, foldable-ready `.apk`, `.apks`, `.xapk`, and `.apkm` installer crafted with Material 3 Expressive.**
 
 [![Release](https://img.shields.io/github/v/release/joel4V/parcel-installer?style=flat-square&color=5D3FD3&label=release)](https://github.com/joel4V/parcel-installer/releases/latest)
-[![Version](https://img.shields.io/badge/Version-1.1.0-5D3FD3?style=flat-square)](https://github.com/joel4V/parcel-installer/releases/latest)
+[![Version](https://img.shields.io/badge/Version-1.1.1-5D3FD3?style=flat-square)](https://github.com/joel4V/parcel-installer/releases/latest)
 [![Platform](https://img.shields.io/badge/Android-8.0%2B%20(API%2026--36)-1F6E61?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
-[![Refresh Rate](https://img.shields.io/badge/Display-120%20Hz%20Ready-9C4146?style=flat-square)](#what-s-new-in-v110)
-[![Foldables](https://img.shields.io/badge/Layout-Foldable%20%26%20Tablet-4627B0?style=flat-square)](#what-s-new-in-v110)
+[![Shizuku](https://img.shields.io/badge/Shizuku-Silent%20Install-280B78?style=flat-square)](#whats-new-in-v111)
+[![Refresh Rate](https://img.shields.io/badge/Display-120%20Hz%20Ready-9C4146?style=flat-square)](#whats-new-in-v111)
+[![Foldables](https://img.shields.io/badge/Layout-Foldable%20%26%20Tablet-4627B0?style=flat-square)](#whats-new-in-v111)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 
-[**Download Latest APK**](https://github.com/joel4V/parcel-installer/releases/latest) · [**What's New in v1.1.0**](#-whats-new-in-v110) · [**Features**](#-features) · [**Screenshots**](#-screenshots) · [**Build from Source**](#-building-from-source)
+[**Download Latest APK**](https://github.com/joel4V/parcel-installer/releases/latest) · [**What's New in v1.1.1**](#-whats-new-in-v111) · [**Features**](#-features) · [**Screenshots**](#-screenshots) · [**Build from Source**](#-building-from-source)
 
 </div>
 
 ---
 
-## 🎉 What's New in v1.1.0
+## 🎉 What's New in v1.1.1
 
-- **120 Hz High Refresh Rate** — Automatically selects the highest supported display refresh rate at native resolution (e.g. 120 Hz / 144 Hz), re-applying cleanly when folding or unfolding between cover and inner screens.
-- **Foldable & Tablet Adaptive UI** — Dual-pane Package Inspector (`>= 720dp`), side-by-side Home layout, 2-column Scanner & History grids, and `configChanges` handling so unfolding never loses your active package or install progress.
-- **Frosted Glass Floating Dock** — Translucent multi-layer acrylic pill dock with specular rim borders, spring-animated sliding active pill, and matching quick-pick button.
-- **VirusTotal Integration (BYO API Key)** — Add your own VirusTotal v3 API key in Settings to check a package's **SHA-256 hash** before installing (manual or auto-check). Your APKs are *never* uploaded.
-- **Storage & Folder Scanner** — New **Scan** tab discovers `.apk`, `.apks`, `.xapk`, and `.apkm` files across device storage or any chosen folder (via `OpenDocumentTree` with zero extra permissions), with format filters and sorting.
-- **Dramatically Smaller & Faster** — Removed `material-icons-extended` in favor of a lightweight geometric `ParcelIcons` set and enabled R8 minification + resource shrinking on release builds.
-- **Streamlined Home Screen** — Single **Pick File** button handling all supported formats (and only the button itself is clickable).
-- **Fluid Expressive Animations** — Spring press feedback, staggered card entrances, smooth spring-interpolated wavy progress rings, and a breathing scalloped hero emblem.
+- **Shizuku Silent Install** — Added official Shizuku (`13.1.5`) `UserService` support for silent single `.apk` and multi-split `.apks`/`.xapk`/`.apkm` installs with zero confirmation dialogs (plus live status & permission controls in Settings).
+- **Real Backdrop Blur in Dock** — Integrated lightweight **Haze** GPU backdrop blur behind the frosted glass dock (subtle `8 dp` default blur on Android 12+, translucent fallback below).
+- **Dock Blur Control** — Added a **Dock blur** slider (`Off` – `24 dp`) in **Appearance & display**.
+- **Cleaner Settings Icon** — Replaced the sun-like Settings icon with a proper notched gear wheel.
+- **Search Dock Button** — Replaced the `+` button with a dedicated frosted **Search** button that jumps straight to the package scanner (and removed the extra `+`).
+- **Streamlined Settings** — Removed the wavy progress indicator toggle (expressive wavy progress indicators stay enabled by default).
+
+### Previous Highlights (v1.1.0)
+- **120 Hz High Refresh Rate** — Automatically selects the highest supported display refresh rate at native resolution (re-applies cleanly when folding or unfolding).
+- **Foldable & Tablet Adaptive UI** — Dual-pane Package Inspector (`>= 720dp`), side-by-side Home layout, 2-column Scanner & History grids, and `configChanges` state preservation.
+- **VirusTotal Integration (BYO API Key)** — Check a package's **SHA-256 hash** before installing (APKs are *never* uploaded).
+- **Storage & Folder Scanner** — Discover `.apk`, `.apks`, `.xapk`, and `.apkm` files via device scan or zero-permission folder picking.
+- **Tiny R8 Release Build** — Replaced `material-icons-extended` with lightweight `ParcelIcons` and enabled R8 shrinking.
 
 ---
 

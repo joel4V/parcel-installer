@@ -15,8 +15,9 @@ class SettingsStore(context: Context) {
             autoCleanCache = prefs.getBoolean(KEY_AUTO_CLEAN_CACHE, true),
             saveInstallHistory = prefs.getBoolean(KEY_SAVE_HISTORY, true),
             warnSignatureMismatch = prefs.getBoolean(KEY_WARN_SIG, true),
-            expressiveWavyProgress = prefs.getBoolean(KEY_WAVY_PROGRESS, true),
             preferHighRefreshRate = prefs.getBoolean(KEY_HIGH_REFRESH, true),
+            dockBlurDp = prefs.getFloat(KEY_DOCK_BLUR_DP, 8f).coerceIn(0f, 24f),
+            useShizuku = prefs.getBoolean(KEY_USE_SHIZUKU, false),
             virusTotalApiKey = prefs.getString(KEY_VT_API_KEY, "") ?: "",
             autoScanVirusTotal = prefs.getBoolean(KEY_VT_AUTO_SCAN, false)
         )
@@ -30,8 +31,9 @@ class SettingsStore(context: Context) {
             .putBoolean(KEY_AUTO_CLEAN_CACHE, settings.autoCleanCache)
             .putBoolean(KEY_SAVE_HISTORY, settings.saveInstallHistory)
             .putBoolean(KEY_WARN_SIG, settings.warnSignatureMismatch)
-            .putBoolean(KEY_WAVY_PROGRESS, settings.expressiveWavyProgress)
             .putBoolean(KEY_HIGH_REFRESH, settings.preferHighRefreshRate)
+            .putFloat(KEY_DOCK_BLUR_DP, settings.dockBlurDp.coerceIn(0f, 24f))
+            .putBoolean(KEY_USE_SHIZUKU, settings.useShizuku)
             .putString(KEY_VT_API_KEY, settings.virusTotalApiKey.trim())
             .putBoolean(KEY_VT_AUTO_SCAN, settings.autoScanVirusTotal)
             .apply()
@@ -44,8 +46,9 @@ class SettingsStore(context: Context) {
         private const val KEY_AUTO_CLEAN_CACHE = "auto_clean_cache"
         private const val KEY_SAVE_HISTORY = "save_history"
         private const val KEY_WARN_SIG = "warn_sig"
-        private const val KEY_WAVY_PROGRESS = "wavy_progress"
         private const val KEY_HIGH_REFRESH = "high_refresh_rate"
+        private const val KEY_DOCK_BLUR_DP = "dock_blur_dp"
+        private const val KEY_USE_SHIZUKU = "use_shizuku"
         private const val KEY_VT_API_KEY = "virustotal_api_key"
         private const val KEY_VT_AUTO_SCAN = "virustotal_auto_scan"
     }

@@ -40,8 +40,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -50,8 +50,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import dev.parcel.installer.data.AppTab
 import dev.parcel.installer.data.InstallState
+import dev.parcel.installer.data.ShizukuStatus
 import dev.parcel.installer.ui.components.FrostedGlassDock
 import dev.parcel.installer.ui.screens.AwaitingConfirmationScreen
 import dev.parcel.installer.ui.screens.HistoryScreen
@@ -144,7 +147,8 @@ class MainActivity : ComponentActivity() {
                         onScanDevice = { triggerDeviceScan() },
                         onScanFolder = { pickFolderLauncher.launch(null) },
                         onGrantInstallPermission = { openUnknownSourcesSettings() },
-                        onGrantStorageAccess = { openAllFilesAccessSettings() }
+                        onGrantStorageAccess = { openAllFilesAccessSettings() },
+                        onShizukuAction = { handleShizukuAction() }
                     )
                 }
             }
@@ -156,11 +160,11 @@ class MainActivity : ComponentActivity() {
         updateRefreshRate()
         viewModel.refreshInstallPermission()
         viewModel.refreshStorageAccess()
+        viewModel.refreshShizukuStatus()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        // Re-apply highest refresh rate smoothly when folding/unfolding switches displays.
         updateRefreshRate()
     }
 
@@ -172,6 +176,37 @@ class MainActivity : ComponentActivity() {
     private fun updateRefreshRate() {
         maxRefreshRateHz = DisplayRefreshRate.getMaxRefreshRate(this)
         DisplayRefreshRate.applyHighestRefreshRate(this, viewModel.settings.value.preferHighRefreshRate)
+    }
+
+    private fun handleShizukuAction() {
+        viewModel.refreshShizukuStatus()
+        when (viewModel.shizukuStatus.value) {
+            ShizukuStatus.NOT_INSTALLED -> {
+                runCatching {
+                    startActivity(
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://shizuku.rikka.app/")
+                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+            }
+            ShizukuStatus.STOPPED -> {
+                val launch = packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
+                if (launch != null) {
+                    startActivity(launch)
+                } else {
+                    viewModel.notify("Start Shizuku, then tap Refresh")
+                }
+            }
+            ShizukuStatus.PERMISSION_REQUIRED -> {
+                viewModel.requestShizukuPermission()
+            }
+            ShizukuStatus.READY -> {
+                viewModel.refreshShizukuStatus()
+                viewModel.notify("Shizuku is ready for silent installs")
+            }
+        }
     }
 
     private fun handleExternalIntent(intent: Intent?) {
@@ -251,15 +286,19 @@ private fun ParcelApp(
     onScanDevice: () -> Unit,
     onScanFolder: () -> Unit,
     onGrantInstallPermission: () -> Unit,
-    onGrantStorageAccess: () -> Unit
+    onGrantStorageAccess: () -> Unit,
+    onShizukuAction: () -> Unit
 ) {
     val context = LocalContext.current
+    val hazeState = rememberHazeState()
     val selectedTab by viewModel.selectedTab.collectAsStateWithLifecycle()
     val installState by viewModel.installState.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val canInstall by viewModel.canInstallPackages.collectAsStateWithLifecycle()
     val hasFullStorage by viewModel.hasFullStorageAccess.collectAsStateWithLifecycle()
+    val shizukuStatus by viewModel.shizukuStatus.collectAsStateWithLifecycle()
+    val shizukuUidLabel by viewModel.shizukuUidLabel.collectAsStateWithLifecycle()
     val cacheSize by viewModel.cacheSizeBytes.collectAsStateWithLifecycle()
     val deviceSpec by viewModel.deviceSpec.collectAsStateWithLifecycle()
     val vtState by viewModel.virusTotalState.collectAsStateWithLifecycle()
@@ -289,11 +328,12 @@ private fun ParcelApp(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
-            modifier = if (!isFullFocusFlow) {
-                Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-            } else {
-                Modifier
-            },
+            modifier = Modifier
+                .hazeSource(state = hazeState)
+                .then(
+                    if (!isFullFocusFlow) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+                    else Modifier
+                ),
             containerColor = MaterialTheme.colorScheme.background,
             snackbarHost = {
                 SnackbarHost(
@@ -305,15 +345,19 @@ private fun ParcelApp(
                 if (!isFullFocusFlow) {
                     val titleText = when (selectedTab) {
                         AppTab.INSTALL -> "Parcel"
-                        AppTab.SCAN -> "Scanner"
+                        AppTab.SCAN -> "Search"
                         AppTab.HISTORY -> "History"
                         AppTab.SETTINGS -> "Settings"
                     }
                     val subtitleText = when (selectedTab) {
-                        AppTab.INSTALL -> "APK & split bundle installer"
-                        AppTab.SCAN -> "Find supported app files on device"
+                        AppTab.INSTALL -> if (settings.useShizuku && shizukuStatus == ShizukuStatus.READY) {
+                            "Shizuku silent install ready"
+                        } else {
+                            "APK & split bundle installer"
+                        }
+                        AppTab.SCAN -> "Scan storage for supported app files"
                         AppTab.HISTORY -> "${history.size} recorded ${if (history.size == 1) "install" else "installs"}"
-                        AppTab.SETTINGS -> "Display, VirusTotal & storage"
+                        AppTab.SETTINGS -> "Display, Shizuku & VirusTotal"
                     }
                     LargeFlexibleTopAppBar(
                         title = { Text(text = titleText, fontWeight = FontWeight.Bold) },
@@ -328,13 +372,13 @@ private fun ParcelApp(
             }
         ) { innerPadding ->
             AnimatedContent(
-                targetState = Triple(selectedTab, installState, settings.expressiveWavyProgress),
+                targetState = selectedTab to installState,
                 transitionSpec = {
                     (fadeIn(tween(240)) + scaleIn(initialScale = 0.96f, animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f))) togetherWith
                         (fadeOut(tween(160)) + scaleOut(targetScale = 0.98f, animationSpec = tween(160)))
                 },
                 label = "main_content"
-            ) { (tab, state, wavy) ->
+            ) { (tab, state) ->
                 when (tab) {
                     AppTab.SCAN -> ScannerScreen(
                         files = scannedFiles,
@@ -356,10 +400,13 @@ private fun ParcelApp(
                     AppTab.SETTINGS -> SettingsScreen(
                         settings = settings,
                         canInstallPackages = canInstall,
+                        shizukuStatus = shizukuStatus,
+                        shizukuUidLabel = shizukuUidLabel,
                         cacheSizeBytes = cacheSize,
                         maxRefreshRateHz = maxRefreshRateHz,
                         onUpdateSettings = viewModel::updateSettings,
                         onGrantPermission = onGrantInstallPermission,
+                        onShizukuAction = onShizukuAction,
                         onClearCache = viewModel::clearStagedCache,
                         onNotify = viewModel::notify,
                         contentPadding = innerPadding
@@ -367,7 +414,7 @@ private fun ParcelApp(
                     AppTab.INSTALL -> {
                         when (state) {
                             is InstallState.Idle -> InstallHomeScreen(
-                                canInstallPackages = canInstall,
+                                canInstallPackages = canInstall || (settings.useShizuku && shizukuStatus == ShizukuStatus.READY),
                                 deviceSpec = deviceSpec,
                                 recentHistory = history,
                                 maxRefreshRateHz = maxRefreshRateHz,
@@ -380,6 +427,7 @@ private fun ParcelApp(
                             is InstallState.Ready -> PackageReviewScreen(
                                 pkg = state.pkg,
                                 canInstallPackages = canInstall,
+                                shizukuReady = settings.useShizuku && shizukuStatus == ShizukuStatus.READY,
                                 warnSignatureMismatch = settings.warnSignatureMismatch,
                                 hasVirusTotalKey = settings.virusTotalApiKey.isNotBlank(),
                                 virusTotalState = vtState,
@@ -395,10 +443,7 @@ private fun ParcelApp(
                                 onNotify = viewModel::notify,
                                 contentPadding = innerPadding
                             )
-                            is InstallState.Installing -> InstallingScreen(
-                                state = state,
-                                expressiveWavy = wavy
-                            )
+                            is InstallState.Installing -> InstallingScreen(state = state)
                             is InstallState.AwaitingUserConfirmation -> AwaitingConfirmationScreen(
                                 state = state,
                                 onCancel = viewModel::dismissCurrentPackage
@@ -425,7 +470,7 @@ private fun ParcelApp(
             }
         }
 
-        // Translucent Frosted Glass Floating Dock
+        // Translucent Frosted Glass Floating Dock with live Haze blur & Search button
         AnimatedVisibility(
             visible = !isFullFocusFlow,
             enter = slideInVertically(
@@ -443,8 +488,10 @@ private fun ParcelApp(
         ) {
             FrostedGlassDock(
                 selectedTab = selectedTab,
+                hazeState = hazeState,
+                blurDp = settings.dockBlurDp,
                 onSelectTab = viewModel::selectTab,
-                onQuickPick = onPickFile
+                onSearchClick = { viewModel.selectTab(AppTab.SCAN) }
             )
         }
     }
