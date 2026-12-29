@@ -79,15 +79,13 @@ Android's built-in package installer only opens single `.apk` files — it **can
 
 ### Installation & Discovery
 - **Atomic Split Bundle Installs** — Streams single APKs or multi-split bundles through `PackageInstaller.Session` with real byte-level progress and `fsync`.
-- **Smart Split Matching** — Categorizes `Base`, `CPU / ABI`, `Density`, `Language`, and `Feature` splits and auto-selects compatible modules for your device.
-- **Storage & Folder Scanner** — Discover `.apk`, `.apks`, `.xapk`, and `.apkm` files via device scan (`MediaStore` + optional full access) or zero-permission folder picking (`OpenDocumentTree`).
-- **Open From Anywhere** — Registers `ACTION_VIEW` and `ACTION_SEND` intent filters for opening packages straight from file managers or browsers.
-- **Readable Error Diagnostics** — Translates `PackageInstaller` failure codes into clear explanations and troubleshooting steps with one-tap retry.
+- **Smart Split Matching** — Splits and auto-selects compatible modules for your device.
+- **Storage & Folder Scanner** — Discover `.apk`, `.apks`, `.xapk`, and `.apkm` files via device scan.
 
 ### Safety & Transparency
-- **VirusTotal v3 Hash Lookup** — Optional bring-your-own API key; only sends the SHA-256 hash (`GET /api/v3/files/{sha256}`), never uploads the APK.
+- **VirusTotal Lookup** — Scan apps with virus total API key
 - **Zip Slip Protection** — Canonical path validation on every extracted bundle entry.
-- **Signature Verification & Mismatch Alert** — SHA-256 certificate fingerprint (tap to copy) and warning before conflicting updates.
+- **Signature Verification & Mismatch Alert** — SHA-256 certificate fingerprint and warning before conflicting updates.
 - **Permission Breakdown** — Expandable requested permissions viewer highlighting sensitive permissions.
 - **Automatic Cache Cleanup** — Optionally deletes staged APKs after installation completes.
 
