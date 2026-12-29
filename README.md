@@ -22,6 +22,15 @@
 
 ## 🎉 What's New in v1.1.1
 
+- **Shizuku Silent Install** — Silent single `.apk` and multi-split `.apks`/`.xapk`/`.apkm` installs via official Shizuku `UserService` with zero confirmation popups.
+- **Tiny Backdrop Blur in Dock** — Real GPU backdrop blur behind the frosted glass dock (via Haze on Android 12+, translucent fallback below).
+- **Dock Blur Control** — Adjustable **Dock blur** slider (`Off` – `24 dp`) in **Appearance & display**.
+- **New Gear Settings Icon** — Replaced the sun-like icon with a proper notched gear wheel.
+- **Search Dock Button** — Replaced the `+` button with a dedicated frosted **Search** button opening the scanner.
+- **Streamlined Settings** — Removed the wavy progress indicator toggle (wavy indicators remain enabled).
+
+### Previous Highlights (v1.1.0)
+
 - **120 Hz Refresh Rate support** — Automatically selects the highest supported display refresh rate at native resolution.
 - **Foldable & Tablet Adaptive UI** — Dual-pane Package Inspector (`>= 720dp`), side-by-side Home layout, 2-column Scanner & History grids, and `configChanges`.
 - **Frosted Glass Floating Dock** — Translucent multi-layer acrylic pill dock.
