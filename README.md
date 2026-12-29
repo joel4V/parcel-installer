@@ -22,13 +22,13 @@
 
 ## 🎉 What's New in v1.1.2
 
-- **Real App Icons in History & Recent Installs** — Saves compact app icons locally so every installed item displays its real icon (with status corner dot).
+- **App Icons in History & Recent Installs** — Saves compact app icons locally so every installed item displays its real icon (with status corner dot).
 - **Delete Individual History Items** — Remove any single entry from History with one tap.
 - **Top Edge Scroll Fade** — Smooth progressive top fade while scrolling under the header.
-- **Draggable Sliding Dock Toggle** — Slide your finger across the frosted glass dock between **Install**, **History**, and **Settings** with real-time tracking, spring snap, and haptic ticks.
+- **Sliding Dock Toggle** — Sliding dock with real-time tracking, spring snap, and haptic ticks.
 - **Unified Silent Install Screen** — Shizuku silent installs now stream via pipe with the exact same live byte-level wavy progress animation and app icon as standard installs.
-- **New Package ID** — Migrated to `com.parcel.installer`, permanently signed with an RSA-2048 release keystore.
-- **Cleaner Settings** — Removed the 120 Hz toggle (highest refresh rate stays automatically enabled) and updated the bottom info card to **Version** + developer credit (**Joel Subash**).
+- **New Package ID** — Migrated to com.parcel.installer
+- **Cleaner Settings** — .
 
 ### Previous Highlights (v1.1.1)
 
@@ -37,16 +37,16 @@
 - **Dock Blur Control** — Adjustable **Dock blur** slider (`Off` – `24 dp`) in **Appearance & display**.
 - **New Gear Settings Icon** — Replaced the sun-like icon with a proper notched gear wheel.
 - **Search Dock Button** — Replaced the `+` button with a dedicated frosted **Search** button opening the scanner.
-- **Streamlined Settings** — Removed the wavy progress indicator toggle (wavy indicators remain enabled).
+- **Streamlined Settings** — Removed unnecessary settings.
 
 ### Previous Highlights (v1.1.0)
 
-- **120 Hz Refresh Rate support** — Automatically selects the highest supported display refresh rate at native resolution.
-- **Foldable & Tablet Adaptive UI** — Dual-pane Package Inspector (`>= 720dp`), side-by-side Home layout, 2-column Scanner & History grids, and `configChanges`.
-- **Frosted Glass Floating Dock** — Translucent multi-layer acrylic pill dock.
-- **VirusTotal Integration (BYO API Key)** — Now you can add your own VirusTotal API key.to check a package's **SHA-256 hash** before installing (manual or auto-check). Your APKs are *never* uploaded.
+- **higher Refresh Rate support** — Automatically selects the highest supported display refresh rate at native resolution.
+- ** Galaxy Fold & Galaxy Tab Adaptive UI** — Dual-pane Package Inspector (`>= 720dp`), side-by-side Home layout, 2-column Scanner & History grids, and `configChanges`.
+- **Modern Dock** — Translucent multi-layer acrylic pill dock.
+- **VirusTotal Integration for extra security** — Now you can add your own VirusTotal API key to check a packages.
 - **Storage & Folder Scanner** — New **Scan** tab discovers `.apk`, `.apks`, `.xapk`, and `.apkm` files across device storage or any chosen folder with format filters and sorting.
-- **Dramatically Smaller & Faster** — Removed `material-icons-extended` Optimised codes further and resource shrinking.
+- **Dramatically Smaller & speed improvement** — Removed `material-icons-extended` Optimised codes further and resource shrinking.
 - **Streamlined Home Screen** — Single **Pick File** button handling all supported formats.
 - **Fluid Animations for better Quality of life** — Spring press feedback, staggered card entrances, wavy progress rings, and more.
 
