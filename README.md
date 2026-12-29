@@ -4,7 +4,7 @@
 
 # Parcel
 
-**A fluid, 120 Hz, foldable-ready `.apk`, `.apks`, `.xapk`, and `.apkm` installer crafted with Material 3 Expressive.**
+**A fluid, Modern, Native `.apk`, `.apks`, `.xapk`, and `.apkm` installer crafted with Material 3 Expressive.**
 
 [![Release](https://img.shields.io/github/v/release/joel4V/parcel-installer?style=flat-square&color=5D3FD3&label=release)](https://github.com/joel4V/parcel-installer/releases/latest)
 [![Version](https://img.shields.io/badge/Version-1.1.1-5D3FD3?style=flat-square)](https://github.com/joel4V/parcel-installer/releases/latest)
@@ -22,19 +22,14 @@
 
 ## 🎉 What's New in v1.1.1
 
-- **Shizuku Silent Install** — Added official Shizuku (`13.1.5`) `UserService` support for silent single `.apk` and multi-split `.apks`/`.xapk`/`.apkm` installs with zero confirmation dialogs (plus live status & permission controls in Settings).
-- **Real Backdrop Blur in Dock** — Integrated lightweight **Haze** GPU backdrop blur behind the frosted glass dock (subtle `8 dp` default blur on Android 12+, translucent fallback below).
-- **Dock Blur Control** — Added a **Dock blur** slider (`Off` – `24 dp`) in **Appearance & display**.
-- **Cleaner Settings Icon** — Replaced the sun-like Settings icon with a proper notched gear wheel.
-- **Search Dock Button** — Replaced the `+` button with a dedicated frosted **Search** button that jumps straight to the package scanner (and removed the extra `+`).
-- **Streamlined Settings** — Removed the wavy progress indicator toggle (expressive wavy progress indicators stay enabled by default).
-
-### Previous Highlights (v1.1.0)
-- **120 Hz High Refresh Rate** — Automatically selects the highest supported display refresh rate at native resolution (re-applies cleanly when folding or unfolding).
-- **Foldable & Tablet Adaptive UI** — Dual-pane Package Inspector (`>= 720dp`), side-by-side Home layout, 2-column Scanner & History grids, and `configChanges` state preservation.
-- **VirusTotal Integration (BYO API Key)** — Check a package's **SHA-256 hash** before installing (APKs are *never* uploaded).
-- **Storage & Folder Scanner** — Discover `.apk`, `.apks`, `.xapk`, and `.apkm` files via device scan or zero-permission folder picking.
-- **Tiny R8 Release Build** — Replaced `material-icons-extended` with lightweight `ParcelIcons` and enabled R8 shrinking.
+- **120 Hz Refresh Rate support** — Automatically selects the highest supported display refresh rate at native resolution.
+- **Foldable & Tablet Adaptive UI** — Dual-pane Package Inspector (`>= 720dp`), side-by-side Home layout, 2-column Scanner & History grids, and `configChanges`.
+- **Frosted Glass Floating Dock** — Translucent multi-layer acrylic pill dock.
+- **VirusTotal Integration (BYO API Key)** — Now you can add your own VirusTotal API key.to check a package's **SHA-256 hash** before installing (manual or auto-check). Your APKs are *never* uploaded.
+- **Storage & Folder Scanner** — New **Scan** tab discovers `.apk`, `.apks`, `.xapk`, and `.apkm` files across device storage or any chosen folder with format filters and sorting.
+- **Dramatically Smaller & Faster** — Removed `material-icons-extended` Optimised codes further and resource shrinking.
+- **Streamlined Home Screen** — Single **Pick File** button handling all supported formats.
+- **Fluid Animations for better Quality of life** — Spring press feedback, staggered card entrances, wavy progress rings, and more.
 
 ---
 
@@ -78,9 +73,9 @@ Android's built-in package installer only opens single `.apk` files — it **can
 - **Automatic Cache Cleanup** — Optionally deletes staged APKs after installation completes.
 
 ### UI & Performance
-- **120 Hz Ready** — Requests highest refresh rate matching active native resolution.
-- **Foldable & Tablet Adaptive** — Responsive single-column, dual-pane inspector, and 2-column grids across phone, unfolded foldable, and tablet screens.
-- **Material 3 Expressive** — `MaterialExpressiveTheme` with `MotionScheme.expressive()`, dynamic color (Android 12+), frosted glass floating dock, `SplitButtonLayout`, `ToggleButton` connected button groups, `ContainedLoadingIndicator`, and toggleable wavy progress indicators.
+- **High refresh rate** — Requests highest refresh rate matching active native resolution.
+- **Galaxy Foldable & Tablet support** — Responsive single-column, dual-pane inspector, and 2-column grids across phone, unfolded foldable, and tablet screens.
+- **Material 3 Expressive** — `MaterialExpressiveTheme` with `MotionScheme.expressive()`, dynamic color (Android 12+), frosted glass, `SplitButtonLayout`, `ToggleButton` connected button groups, `ContainedLoadingIndicator`, and toggleable wavy progress indicators.
 
 ---
 
