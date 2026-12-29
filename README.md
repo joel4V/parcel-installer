@@ -42,7 +42,7 @@
 ### Previous Highlights (v1.1.0)
 
 - **higher Refresh Rate support** — Automatically selects the highest supported display refresh rate at native resolution.
-- ** Galaxy Fold & Galaxy Tab Adaptive UI** — Dual-pane Package Inspector (`>= 720dp`), side-by-side Home layout, 2-column Scanner & History grids, and `configChanges`.
+- **Galaxy Fold & Galaxy Tab Adaptive UI** — Dual-pane Package Inspector (`>= 720dp`), side-by-side Home layout, 2-column Scanner & History grids, and `configChanges`.
 - **Modern Dock** — Translucent multi-layer acrylic pill dock.
 - **VirusTotal Integration for extra security** — Now you can add your own VirusTotal API key to check a packages.
 - **Storage & Folder Scanner** — New **Scan** tab discovers `.apk`, `.apks`, `.xapk`, and `.apkm` files across device storage or any chosen folder with format filters and sorting.
