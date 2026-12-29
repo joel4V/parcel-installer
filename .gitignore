@@ -5,8 +5,11 @@ build/
 *.apk
 *.aab
 *.apks
+
+# Signing keys & secrets (NEVER commit!)
 *.jks
 *.keystore
+keystore.properties
 
 # Local configuration
 local.properties

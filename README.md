@@ -7,20 +7,30 @@
 **A fluid, Modern, Native `.apk`, `.apks`, `.xapk`, and `.apkm` installer crafted with Material 3 Expressive.**
 
 [![Release](https://img.shields.io/github/v/release/joel4V/parcel-installer?style=flat-square&color=5D3FD3&label=release)](https://github.com/joel4V/parcel-installer/releases/latest)
-[![Version](https://img.shields.io/badge/Version-1.1.1-5D3FD3?style=flat-square)](https://github.com/joel4V/parcel-installer/releases/latest)
+[![Version](https://img.shields.io/badge/Version-1.1.2-5D3FD3?style=flat-square)](https://github.com/joel4V/parcel-installer/releases/latest)
 [![Platform](https://img.shields.io/badge/Android-8.0%2B%20(API%2026--36)-1F6E61?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
 [![Shizuku](https://img.shields.io/badge/Shizuku-Silent%20Install-280B78?style=flat-square)](#whats-new-in-v111)
 [![Refresh Rate](https://img.shields.io/badge/Display-120%20Hz%20Ready-9C4146?style=flat-square)](#whats-new-in-v111)
 [![Foldables](https://img.shields.io/badge/Layout-Foldable%20%26%20Tablet-4627B0?style=flat-square)](#whats-new-in-v111)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 
-[**Download Latest APK**](https://github.com/joel4V/parcel-installer/releases/latest) · [**What's New in v1.1.1**](#-whats-new-in-v111) · [**Features**](#-features) · [**Screenshots**](#-screenshots) · [**Build from Source**](#-building-from-source)
+[**Download Latest APK**](https://github.com/joel4V/parcel-installer/releases/latest) · [**What's New in v1.1.2**](#-whats-new-in-v111) · [**Features**](#-features) · [**Screenshots**](#-screenshots) · [**Build from Source**](#-building-from-source)
 
 </div>
 
 ---
 
-## 🎉 What's New in v1.1.1
+## 🎉 What's New in v1.1.2
+
+- **Real App Icons in History & Recent Installs** — Saves compact app icons locally so every installed item displays its real icon (with status corner dot).
+- **Delete Individual History Items** — Remove any single entry from History with one tap.
+- **Top Edge Scroll Fade** — Smooth progressive top fade while scrolling under the header.
+- **Draggable Sliding Dock Toggle** — Slide your finger across the frosted glass dock between **Install**, **History**, and **Settings** with real-time tracking, spring snap, and haptic ticks.
+- **Unified Silent Install Screen** — Shizuku silent installs now stream via pipe with the exact same live byte-level wavy progress animation and app icon as standard installs.
+- **New Package ID** — Migrated to `com.parcel.installer`, permanently signed with an RSA-2048 release keystore.
+- **Cleaner Settings** — Removed the 120 Hz toggle (highest refresh rate stays automatically enabled) and updated the bottom info card to **Version** + developer credit (**Joel Subash**).
+
+### Previous Highlights (v1.1.1)
 
 - **Shizuku Silent Install** — Silent single `.apk` and multi-split `.apks`/`.xapk`/`.apkm` installs via official Shizuku `UserService` with zero confirmation popups.
 - **Tiny Backdrop Blur in Dock** — Real GPU backdrop blur behind the frosted glass dock (via Haze on Android 12+, translucent fallback below).

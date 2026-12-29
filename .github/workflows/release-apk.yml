@@ -9,7 +9,7 @@ on:
       release_tag:
         description: "Release tag to upload the APK asset to"
         required: true
-        default: "v1.1.1"
+        default: "v1.1.2"
 
 permissions:
   contents: write
@@ -34,6 +34,26 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" "platforms;android-36" "build-tools;35.0.0"
 
+      - name: Configure permanent release signing (if secrets are set)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASS" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > release-key.jks
+            cat > keystore.properties <<EOF
+          storeFile=release-key.jks
+          storePassword=$STORE_PASS
+          keyAlias=${KEY_ALIAS:-release-key}
+          keyPassword=${KEY_PASS:-$STORE_PASS}
+          EOF
+            echo "Permanent release keystore configured for CI build."
+          else
+            echo "No release keystore secrets found; falling back to debug signing."
+          fi
+
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
 
@@ -50,7 +70,7 @@ jobs:
           elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
             TAG="$GITHUB_REF_NAME"
           else
-            TAG="v1.1.0"
+            TAG="v1.1.2"
           fi
           APK_NAME="Parcel-${TAG}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$APK_NAME"
